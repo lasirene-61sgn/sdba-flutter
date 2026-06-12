@@ -71,47 +71,56 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                       children: [
                         Container(
                           width: double.infinity,
-                          padding: const EdgeInsets.all(32),
+                          padding: const EdgeInsets.only(bottom: 24),
                           color: AppTheme.backgroundGrey,
                           child: Column(
                             children: [
-                              Container(
-                                width: 120,
-                                height: 120,
-                                decoration: BoxDecoration(
-                                  color: AppTheme.backgroundWhite,
-                                  shape: BoxShape.circle,
-                                  border: Border.all(
-                                    color: AppTheme.primaryBlue,
-                                    width: 3,
-                                  ),
-                                ),
-                                child: ClipOval(
-                                  child: profile.image != null && profile.image!.isNotEmpty
-                                      ? Image.network(
-                                    profile.image!,
-                                    fit: BoxFit.cover,
-                                    // --- LOADING STATE ---
-                                    loadingBuilder: (context, child, loadingProgress) {
-                                      if (loadingProgress == null) return child;
-                                      return const Center(
-                                        child: CircularProgressIndicator(
-                                          strokeWidth: 2,
-                                        ),
-                                      );
-                                    },
-                                    // --- ERROR STATE ---
-                                    errorBuilder: (context, error, stackTrace) => const Icon(
-                                      Icons.person,
-                                      color: AppTheme.primaryBlue,
-                                      size: 80,
+                              SizedBox(
+                                height: MediaQuery.of(context).size.height * 0.25 + 60,
+                                child: Stack(
+                                  alignment: Alignment.topCenter,
+                                  children: [
+                                    // Background Image
+                                    Container(
+                                      height: MediaQuery.of(context).size.height * 0.25,
+                                      width: double.infinity,
+                                      decoration: BoxDecoration(
+                                        color: AppTheme.primaryBlue,
+                                        image: profile.backgroundImage != null
+                                            ? DecorationImage(
+                                                image: NetworkImage(profile.backgroundImage!),
+                                                fit: BoxFit.cover,
+                                              )
+                                            : null,
+                                      ),
                                     ),
-                                  )
-                                      : const Icon(
-                                    Icons.person,
-                                    color: AppTheme.primaryBlue,
-                                    size: 80,
-                                  ),
+                                    // Avatar
+                                    Positioned(
+                                      bottom: 0,
+                                      child: Container(
+                                        width: 120,
+                                        height: 120,
+                                        decoration: BoxDecoration(
+                                          color: AppTheme.backgroundWhite,
+                                          shape: BoxShape.circle,
+                                          border: Border.all(color: Colors.white, width: 4),
+                                        ),
+                                        child: ClipOval(
+                                          child: profile.image != null && profile.image!.isNotEmpty
+                                              ? Image.network(
+                                                  profile.image!,
+                                                  fit: BoxFit.cover,
+                                                  loadingBuilder: (context, child, loadingProgress) {
+                                                    if (loadingProgress == null) return child;
+                                                    return const Center(child: CircularProgressIndicator(strokeWidth: 2));
+                                                  },
+                                                  errorBuilder: (context, error, stackTrace) => const Icon(Icons.person, color: AppTheme.primaryBlue, size: 80),
+                                                )
+                                              : const Icon(Icons.person, color: AppTheme.primaryBlue, size: 80),
+                                        ),
+                                      ),
+                                    ),
+                                  ],
                                 ),
                               ),
                               const SizedBox(height: 16),
@@ -226,6 +235,15 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                         ),
                         _buildProfileOption(
                           context,
+                          icon: Icons.delete,
+                          title: 'Delete Account',
+                          textColor: Colors.red,
+                          onTap: () {
+                            _showDeleteDialog(context);
+                          },
+                        ),
+                        _buildProfileOption(
+                          context,
                           icon: Icons.logout,
                           title: 'Logout',
                           textColor: Colors.red,
@@ -322,6 +340,32 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
               backgroundColor: Colors.red,
             ),
             child: const Text('Logout'),
+          ),
+        ],
+      ),
+    );
+  }
+
+  void _showDeleteDialog(BuildContext context) {
+    showDialog(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Delete Account'),
+        content: const Text('Are you sure you want to delete your account?'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: const Text('Cancel'),
+          ),
+          ElevatedButton(
+            onPressed: () async {
+              Navigator.pop(context); // Close dialog first if you wish, or let deleteAccount redirect.
+              await ref.read(loginProvider.notifier).deleteAccount();
+            },
+            style: ElevatedButton.styleFrom(
+              backgroundColor: Colors.red,
+            ),
+            child: const Text('Delete', style: TextStyle(color: Colors.white)),
           ),
         ],
       ),

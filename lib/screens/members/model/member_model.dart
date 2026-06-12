@@ -79,6 +79,7 @@ class Member {
   final String? area;
   final String name;
   final String? image;
+  final String? backgroundImage;
   final String? fatherName;
   final String? gotra;
   final String? labelName;
@@ -130,6 +131,7 @@ class Member {
     this.area,
     required this.name,
     this.image,
+    this.backgroundImage,
     this.fatherName,
     this.gotra,
     this.labelName,
@@ -186,6 +188,7 @@ class Member {
       area: json['area'],
       name: json['name'] ?? '',
       image: json['image'],
+      backgroundImage: json['background_image'],
       fatherName: json['father_name'],
       gotra: json['gotra'],
       labelName: json['label_name'],

@@ -50,6 +50,7 @@ class _ProfileEditScreenState extends ConsumerState<ProfileEditScreen> {
   DateTime? _selectedDateOfBirth;
   DateTime? _selectedDateOfAnniversary;
   File? _profileImage;
+  File? _backgroundImage;
   final ImagePicker _picker = ImagePicker();
 
   @override
@@ -141,9 +142,14 @@ class _ProfileEditScreenState extends ConsumerState<ProfileEditScreen> {
       "updated_at": DateTime.now().toIso8601String()
     };
 
-    await ref.read(profileNotifierProvider.notifier).submitProfile(context, updatedMember, _profileImage);
+    await ref.read(profileNotifierProvider.notifier).submitProfile(
+      context, 
+      updatedMember, 
+      _profileImage,
+      backgroundImage: _backgroundImage,
+    );
   }
-  Future<void> _pickImage(ImageSource source) async {
+  Future<void> _pickImage(ImageSource source, {bool isBackground = false}) async {
     // Request appropriate permissions
     if (source == ImageSource.camera) {
       final status = await Permission.camera.request();
@@ -177,7 +183,11 @@ class _ProfileEditScreenState extends ConsumerState<ProfileEditScreen> {
 
       if (pickedFile != null) {
         setState(() {
-          _profileImage = File(pickedFile.path);
+          if (isBackground) {
+            _backgroundImage = File(pickedFile.path);
+          } else {
+            _profileImage = File(pickedFile.path);
+          }
         });
       }
     } catch (e) {
@@ -207,7 +217,7 @@ class _ProfileEditScreenState extends ConsumerState<ProfileEditScreen> {
       ),
     );
   }
-  void _showImagePickerSheet(BuildContext context) {
+  void _showImagePickerSheet(BuildContext context, {bool isBackground = false}) {
     showModalBottomSheet(
       context: context,
       shape: const RoundedRectangleBorder(
@@ -222,7 +232,7 @@ class _ProfileEditScreenState extends ConsumerState<ProfileEditScreen> {
               title: const Text('Camera'),
               onTap: () {
                 Navigator.pop(context);
-                _pickImage(ImageSource.camera);
+                _pickImage(ImageSource.camera, isBackground: isBackground);
               },
             ),
             ListTile(
@@ -230,7 +240,7 @@ class _ProfileEditScreenState extends ConsumerState<ProfileEditScreen> {
               title: const Text('Gallery'),
               onTap: () {
                 Navigator.pop(context);
-                _pickImage(ImageSource.gallery);
+                _pickImage(ImageSource.gallery, isBackground: isBackground);
               },
             ),
           ],
@@ -249,52 +259,110 @@ class _ProfileEditScreenState extends ConsumerState<ProfileEditScreen> {
         child: Form(
           key: _formKey,
           child: SingleChildScrollView(
-            padding: const EdgeInsets.all(16),
             child: Column(
               children: [
-
-                const SizedBox(height: 24),
-                Center(
+                SizedBox(
+                  height: MediaQuery.of(context).size.height * 0.25 + 55,
                   child: Stack(
+                    alignment: Alignment.topCenter,
                     children: [
-                      CircleAvatar(
-                        radius: 55,
-                        backgroundColor: AppTheme.backgroundGrey,
-                        backgroundImage: _profileImage != null
-                            ? FileImage(_profileImage!)
-                            : (state.profile?.image != null
-                            ? NetworkImage(state.profile!.image!)
-                            : null) as ImageProvider?,
-                        child: (_profileImage == null && state.profile?.image == null)
-                            ? const Icon(Icons.person, size: 50)
-                            : null,
+                      Stack(
+                        children: [
+                          Container(
+                            height: MediaQuery.of(context).size.height * 0.25,
+                            width: double.infinity,
+                            decoration: BoxDecoration(
+                              color: AppTheme.primaryBlue,
+                              image: _backgroundImage != null
+                                  ? DecorationImage(
+                                      image: FileImage(_backgroundImage!),
+                                      fit: BoxFit.cover,
+                                    )
+                                  : (state.profile?.backgroundImage != null
+                                      ? DecorationImage(
+                                          image: NetworkImage(state.profile!.backgroundImage!),
+                                          fit: BoxFit.cover,
+                                        )
+                                      : null),
+                            ),
+                          ),
+                          Positioned(
+                            top: 16,
+                            right: 16,
+                            child: InkWell(
+                              onTap: () => _showImagePickerSheet(context, isBackground: true),
+                              child: Container(
+                                padding: const EdgeInsets.all(8),
+                                decoration: BoxDecoration(
+                                  color: Colors.black.withOpacity(0.5),
+                                  shape: BoxShape.circle,
+                                ),
+                                child: const Icon(
+                                  Icons.edit,
+                                  color: Colors.white,
+                                  size: 20,
+                                ),
+                              ),
+                            ),
+                          ),
+                        ],
                       ),
                       Positioned(
                         bottom: 0,
-                        right: 0,
-                        child: InkWell(
-                          onTap: () => _showImagePickerSheet(context),
-                          child: Container(
-                            padding: const EdgeInsets.all(8),
-                            decoration: BoxDecoration(
-                              color: AppTheme.primaryBlue,
-                              shape: BoxShape.circle,
+                        child: Stack(
+                          children: [
+                            Container(
+                              decoration: BoxDecoration(
+                                shape: BoxShape.circle,
+                                border: Border.all(color: Colors.white, width: 4),
+                              ),
+                              child: CircleAvatar(
+                                radius: 55,
+                                backgroundColor: AppTheme.backgroundGrey,
+                                backgroundImage: _profileImage != null
+                                    ? FileImage(_profileImage!)
+                                    : (state.profile?.image != null
+                                    ? NetworkImage(state.profile!.image!)
+                                    : null) as ImageProvider?,
+                                child: (_profileImage == null && state.profile?.image == null)
+                                    ? const Icon(Icons.person, size: 50)
+                                    : null,
+                              ),
                             ),
-                            child: const Icon(
-                              Icons.camera_alt,
-                              color: Colors.white,
-                              size: 18,
-                            ),
-                          ),
+                            Positioned(
+                              bottom: 0,
+                              right: 0,
+                              child: InkWell(
+                                onTap: () => _showImagePickerSheet(context),
+                                child: Container(
+                                  padding: const EdgeInsets.all(8),
+                                  decoration: BoxDecoration(
+                                    color: AppTheme.primaryBlue,
+                                    shape: BoxShape.circle,
+                                    border: Border.all(color: Colors.white, width: 2),
+                                  ),
+                                  child: const Icon(
+                                    Icons.camera_alt,
+                                    color: Colors.white,
+                                    size: 18,
+                                  ),
+                                ),
+                              ),
+                            )
+                          ],
                         ),
-                      )
+                      ),
                     ],
                   ),
                 ),
+                const SizedBox(height: 15),
 
-                const SizedBox(height: 24),
-                // Basic Info
-                TextFormField(
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 16.0),
+                  child: Column(
+                    children: [
+                      // Basic Info
+                      TextFormField(
                   controller: _nameController,
                   decoration: const InputDecoration(labelText: 'Name', prefixIcon: Icon(Icons.person)),
                 ),
@@ -460,6 +528,9 @@ class _ProfileEditScreenState extends ConsumerState<ProfileEditScreen> {
                 ),
                 const SizedBox(height: 24),
 
+                    ],
+                  ),
+                ),
               ],
             ),
           ),

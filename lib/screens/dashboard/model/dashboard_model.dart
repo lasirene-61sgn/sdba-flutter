@@ -83,3 +83,58 @@ class Village {
     );
   }
 }
+
+class SocialLinksModel {
+  final String? facebookLink;
+  final String? whatsappLink;
+  final String? instagramLink;
+  final String? linkedinLink;
+  final String? twitterLink;
+  final String? emailLink;
+  final String? youtubeLink;
+
+  SocialLinksModel({
+    this.facebookLink,
+    this.whatsappLink,
+    this.instagramLink,
+    this.linkedinLink,
+    this.twitterLink,
+    this.emailLink,
+    this.youtubeLink,
+  });
+
+  factory SocialLinksModel.fromJson(Map<String, dynamic> json) {
+    return SocialLinksModel(
+      facebookLink: json['facebook_link'],
+      whatsappLink: json['whatsapp_link'],
+      instagramLink: json['instagram_link'],
+      linkedinLink: json['linkedin_link'],
+      twitterLink: json['twitter_link'],
+      emailLink: json['email_link'],
+      youtubeLink: json['youtube_link'],
+    );
+  }
+}
+
+class DashboardCountersModel {
+  final int newEventCount;
+  final int newCustomerCount;
+  final int newGalleryCount;
+  final int newCommitteeCount;
+
+  DashboardCountersModel({
+    this.newEventCount = 0,
+    this.newCustomerCount = 0,
+    this.newGalleryCount = 0,
+    this.newCommitteeCount = 0,
+  });
+
+  factory DashboardCountersModel.fromJson(Map<String, dynamic> json) {
+    return DashboardCountersModel(
+      newEventCount: json['new_event_count'] ?? 0,
+      newCustomerCount: json['new_customer_count'] ?? 0,
+      newGalleryCount: json['new_gallery_count'] ?? 0,
+      newCommitteeCount: json['new_committee_count'] ?? 0,
+    );
+  }
+}

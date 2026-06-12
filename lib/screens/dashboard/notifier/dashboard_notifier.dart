@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_app/screens/dashboard/model/banner_model.dart';
 import 'package:flutter_app/screens/dashboard/model/dashboard_model.dart';
 import 'package:flutter_app/screens/dashboard/model/notifiction_model.dart';
+import 'package:flutter_app/screens/members/model/member_model.dart';
 import 'package:flutter_app/services/local_storage/shared_preference.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -16,21 +17,28 @@ class DashboardState {
   final bool isLoaded;
   final String? error;
 
-  final List<BirthdayModel> birthdayList;
-  final List<BirthdayModel> anniversaryList;
+  final int todayBirthdayCount;
+  final Map<String, Map<String, List<Member>>> birthdayData;
+  final int todayAnniversaryCount;
+  final Map<String, Map<String, List<Member>>> anniversaryData;
   final List<AppNotification> notification;
   final List<BannerModel> banners;
-
+  final SocialLinksModel? socialLinks;
+  final DashboardCountersModel? dashboardCounters;
 
   const DashboardState({
     this.isLoading = false,
     this.isSaving = false,
     this.isLoaded = false,
     this.error,
-    this.birthdayList = const [],
-    this.anniversaryList = const [],
+    this.todayBirthdayCount = 0,
+    this.birthdayData = const {},
+    this.todayAnniversaryCount = 0,
+    this.anniversaryData = const {},
     this.notification = const [],
     this.banners = const [],
+    this.socialLinks,
+    this.dashboardCounters,
   });
 
   DashboardState copyWith({
@@ -38,20 +46,28 @@ class DashboardState {
     bool? isSaving,
     bool? isLoaded,
     String? error,
-    List<BirthdayModel>? birthdayList,
-    List<BirthdayModel>? anniversaryList,
+    int? todayBirthdayCount,
+    Map<String, Map<String, List<Member>>>? birthdayData,
+    int? todayAnniversaryCount,
+    Map<String, Map<String, List<Member>>>? anniversaryData,
     List<AppNotification>? notification,
     List<BannerModel>? banners,
+    SocialLinksModel? socialLinks,
+    DashboardCountersModel? dashboardCounters,
   }) {
     return DashboardState(
       isLoading: isLoading ?? this.isLoading,
       isSaving: isSaving ?? this.isSaving,
       isLoaded: isLoaded ?? this.isLoaded,
       error: error,
-      birthdayList: birthdayList ?? this.birthdayList,
-      anniversaryList: anniversaryList ?? this.anniversaryList,
+      todayBirthdayCount: todayBirthdayCount ?? this.todayBirthdayCount,
+      birthdayData: birthdayData ?? this.birthdayData,
+      todayAnniversaryCount: todayAnniversaryCount ?? this.todayAnniversaryCount,
+      anniversaryData: anniversaryData ?? this.anniversaryData,
       notification: notification ?? this.notification,
       banners: banners ?? this.banners,
+      socialLinks: socialLinks ?? this.socialLinks,
+      dashboardCounters: dashboardCounters ?? this.dashboardCounters,
     );
   }
 }
@@ -69,21 +85,54 @@ class DashboardNotifier extends StateNotifier<DashboardState> {
       final response = await ApiClient().get('api/customer/today-birthdays');
 
       if (response['status'] == 1) {
-        final rawData = response['data']?['data'] as List? ?? [];
+        final decoded = response['data'] is Map ? response['data'] : {};
+        final int count = decoded['today_count'] ?? 0;
+        final rawData = decoded['data'];
 
-        final list =
-        rawData.map((e) => BirthdayModel.fromJson(e)).toList();
+        final Map<String, Map<String, List<Member>>> map = {};
+        if (rawData is Map) {
+          rawData.forEach((monthKey, monthData) {
+            if (monthData is Map) {
+              final Map<String, List<Member>> dateMap = {};
+              monthData.forEach((dateKey, dateList) {
+                if (dateList is List) {
+                  final List<Member> list = [];
+                  for (var item in dateList) {
+                    if (item is Map<String, dynamic>) {
+                      try {
+                        list.add(Member.fromJson(item));
+                      } catch(e) {
+                        debugPrint("Error parsing birthday member in $dateKey: $e");
+                      }
+                    }
+                  }
+                  if (list.isNotEmpty) {
+                    dateMap[dateKey.toString()] = list;
+                  }
+                }
+              });
+              map[monthKey.toString()] = dateMap;
+            }
+          });
+        }
 
         state = state.copyWith(
           isLoading: false,
           isLoaded: true,
-          birthdayList: list,
+          todayBirthdayCount: count,
+          birthdayData: map,
+        );
+      } else {
+         state = state.copyWith(
+          isLoading: false,
+          error: 'Failed to load birthdays',
         );
       }
-    } catch (e) {
+    } catch (e, stacktrace) {
+      debugPrint("Error loading birthdays: $e\n$stacktrace");
       state = state.copyWith(
         isLoading: false,
-        error: 'Failed to load birthdays',
+        error: 'Failed to load birthdays: $e',
       );
     }
   }
@@ -116,10 +165,11 @@ class DashboardNotifier extends StateNotifier<DashboardState> {
     } catch (e) {
       state = state.copyWith(
         isLoading: false,
-        error: 'Failed to load birthdays',
+        error: 'Failed to load banners',
       );
     }
   }
+  
   Future<void> loadNotification() async {
     state = state.copyWith(isSaving: true, error: null);
 
@@ -137,13 +187,6 @@ class DashboardNotifier extends StateNotifier<DashboardState> {
           isSaving: false,
           notification: list,
         );
-
-        // // Optional: mark unread ones (without reloading again)
-        // final unread = list.where((e) => e.data?.isRead == false).toList();
-        //
-        // for (var item in unread) {
-        //   await loadNotificationPost(item.data!.id.toString());
-        // }
       }
     } catch (e) {
       state = state.copyWith(
@@ -152,40 +195,27 @@ class DashboardNotifier extends StateNotifier<DashboardState> {
       );
     }
   }
+
   Future<void> loadNotificationPost() async {
     try {
-      // 1. Call the API to mark all as read on the server
       final response = await ApiClient()
           .post(url: 'api/customer/notifications/mark-all-read');
 
       if (response['status'] == 1) {
         await loadNotification();
-        // 2. Map through the current notifications in state
-        // final updatedList = state.notification.map((item) {
-        //   // 3. Use copyWith to set the root isRead to true
-        //   return item.copyWith(
-        //     isRead: true,
-        //     // Also update nested data if your model still uses it
-        //     data: item.data?.copyWith(isRead: true),
-        //   );
-        // }).toList();
-        //
-        // // 4. Update the state with the new list
-        // state = state.copyWith(notification: updatedList);
       }
     } catch (e) {
       debugPrint("Error marking notifications as read: ${e.toString()}");
     }
   }
+
   Future<void> loadSingleNotificationPost(String id) async {
     try {
-      // 1. Call the API to mark all as read on the server
       final response = await ApiClient()
           .post(url: 'api/customer/notifications/$id/read');
-    print("marking Single notifications as read: $response");
+      print("marking Single notifications as read: $response");
       if (response['status'] == 1) {
         await loadNotification();
-
       }
     } catch (e) {
       debugPrint("Error marking notifications as read: ${e.toString()}");
@@ -199,26 +229,137 @@ class DashboardNotifier extends StateNotifier<DashboardState> {
       final response = await ApiClient().get('api/customer/today-anniversaries');
 
       if (response['status'] == 1) {
-        final rawData = response['data']?['data'] as List? ?? [];
+        final decoded = response['data'] is Map ? response['data'] : {};
+        final int count = decoded['today_count'] ?? 0;
+        final rawData = decoded['data'];
 
-        final list =
-        rawData.map((e) => BirthdayModel.fromJson(e)).toList();
+        final Map<String, Map<String, List<Member>>> map = {};
+        if (rawData is Map) {
+          rawData.forEach((monthKey, monthData) {
+            if (monthData is Map) {
+              final Map<String, List<Member>> dateMap = {};
+              monthData.forEach((dateKey, dateList) {
+                if (dateList is List) {
+                  final List<Member> list = [];
+                  for (var item in dateList) {
+                    if (item is Map<String, dynamic>) {
+                      try {
+                        list.add(Member.fromJson(item));
+                      } catch(e) {
+                        debugPrint("Error parsing anniversary member in $dateKey: $e");
+                      }
+                    }
+                  }
+                  if (list.isNotEmpty) {
+                    dateMap[dateKey.toString()] = list;
+                  }
+                }
+              });
+              map[monthKey.toString()] = dateMap;
+            }
+          });
+        }
 
         state = state.copyWith(
           isLoading: false,
           isLoaded: true,
-          anniversaryList: list,
+          todayAnniversaryCount: count,
+          anniversaryData: map,
+        );
+      } else {
+         state = state.copyWith(
+          isLoading: false,
+          error: 'Failed to load anniversaries',
+        );
+      }
+    } catch (e, stacktrace) {
+      debugPrint("Error loading anniversaries: $e\n$stacktrace");
+      state = state.copyWith(
+        isLoading: false,
+        error: 'Failed to load anniversaries: $e',
+      );
+    }
+  }
+
+  Future<void> loadSocialLinks() async {
+    state = state.copyWith(isLoading: true, error: null);
+
+    try {
+      final response = await ApiClient().get('api/customer/social-links');
+
+      if (response['status'] == 1) {
+        final Map<String, dynamic>? responseData = response['data'] as Map<String, dynamic>?;
+        
+        Map<String, dynamic>? rawData;
+        if (responseData != null) {
+          if (responseData['data'] is Map<String, dynamic>) {
+            rawData = responseData['data'] as Map<String, dynamic>;
+          } else {
+            rawData = responseData;
+          }
+        }
+
+        final socialLinksModel = rawData != null ? SocialLinksModel.fromJson(rawData) : null;
+
+        state = state.copyWith(
+          isLoading: false,
+          socialLinks: socialLinksModel,
+        );
+      } else {
+        state = state.copyWith(
+          isLoading: false,
+          error: 'Server returned error status for social links',
         );
       }
     } catch (e) {
       state = state.copyWith(
         isLoading: false,
-        error: 'Failed to load anniversaries',
+        error: 'Failed to load social links',
+      );
+    }
+  }
+
+  Future<void> loadDashboardCounters() async {
+    state = state.copyWith(isLoading: true, error: null);
+
+    try {
+      final response = await ApiClient().get('api/customer/dashboard-counters');
+
+      if (response['status'] == 1) {
+        final Map<String, dynamic>? responseData = response['data'] as Map<String, dynamic>?;
+        
+        // Sometimes APIs wrap the payload in 'data' or 'counters' again
+        Map<String, dynamic>? rawData;
+        if (responseData != null) {
+          if (responseData.containsKey('counters')) {
+            rawData = responseData['counters'] as Map<String, dynamic>?;
+          } else if (responseData['data'] is Map<String, dynamic>) {
+            rawData = responseData['data'] as Map<String, dynamic>;
+          } else {
+            rawData = responseData;
+          }
+        }
+
+        final countersModel = rawData != null ? DashboardCountersModel.fromJson(rawData) : null;
+
+        state = state.copyWith(
+          isLoading: false,
+          dashboardCounters: countersModel,
+        );
+      } else {
+        state = state.copyWith(
+          isLoading: false,
+          error: 'Server returned error status for dashboard counters',
+        );
+      }
+    } catch (e) {
+      state = state.copyWith(
+        isLoading: false,
+        error: 'Failed to load dashboard counters',
       );
     }
   }
 }
-
 
 final dashboardNotifierProvider =
 StateNotifierProvider<DashboardNotifier, DashboardState>(

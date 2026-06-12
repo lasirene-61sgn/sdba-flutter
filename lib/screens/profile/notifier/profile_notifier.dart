@@ -150,6 +150,7 @@ class ProfileNotifier extends StateNotifier<ProfileState> {
       BuildContext context,
       Map<String, dynamic> payload,
       File? profileImage,
+      {File? backgroundImage}
       ) async {
     state = state.copyWith(isSaving: true, error: null);
 
@@ -160,6 +161,7 @@ class ProfileNotifier extends StateNotifier<ProfileState> {
         map: payload,
         files: {
           if (profileImage != null) 'image': profileImage,
+          if (backgroundImage != null) 'background_image': backgroundImage,
         },
       );
 

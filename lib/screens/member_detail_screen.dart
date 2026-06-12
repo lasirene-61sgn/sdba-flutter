@@ -40,37 +40,57 @@ class MemberDetailScreen extends StatelessWidget {
               // Profile Header
               Container(
                 width: double.infinity,
-                padding: const EdgeInsets.all(24),
+                padding: const EdgeInsets.only(bottom: 24),
                 color: AppTheme.backgroundGrey,
                 child: Column(
                   children: [
-                    Container(
-                      width: 120,
-                      height: 120,
-                      decoration: BoxDecoration(
-                        color: AppTheme.backgroundWhite,
-                        shape: BoxShape.circle,
-                        border: Border.all(color: AppTheme.primaryBlue, width: 3),
-                      ),
-                      child: member.image != null
-                          ? ClipOval(
-                              child: Image.network(
-                                member.image!,
-                                fit: BoxFit.cover,
-                                errorBuilder: (context, error, stackTrace) {
-                                  return const Icon(
-                                    Icons.person,
-                                    color: AppTheme.primaryBlue,
-                                    size: 80,
-                                  );
-                                },
-                              ),
-                            )
-                          : const Icon(
-                              Icons.person,
+                    SizedBox(
+                      height: MediaQuery.of(context).size.height * 0.25 + 60,
+                      child: Stack(
+                        alignment: Alignment.topCenter,
+                        children: [
+                          // Background Image
+                          Container(
+                            height: MediaQuery.of(context).size.height * 0.25,
+                            width: double.infinity,
+                            decoration: BoxDecoration(
                               color: AppTheme.primaryBlue,
-                              size: 80,
+                              image: member.backgroundImage != null
+                                  ? DecorationImage(
+                                      image: NetworkImage(member.backgroundImage!),
+                                      fit: BoxFit.cover,
+                                    )
+                                  : null,
                             ),
+                          ),
+                          // Avatar
+                          Positioned(
+                            bottom: 0,
+                            child: Container(
+                              width: 120,
+                              height: 120,
+                              decoration: BoxDecoration(
+                                color: AppTheme.backgroundWhite,
+                                shape: BoxShape.circle,
+                                border: Border.all(color: Colors.white, width: 4),
+                              ),
+                              child: ClipOval(
+                                child: member.image != null && member.image!.isNotEmpty
+                                    ? Image.network(
+                                        member.image!,
+                                        fit: BoxFit.cover,
+                                        loadingBuilder: (context, child, loadingProgress) {
+                                          if (loadingProgress == null) return child;
+                                          return const Center(child: CircularProgressIndicator(strokeWidth: 2));
+                                        },
+                                        errorBuilder: (context, error, stackTrace) => const Icon(Icons.person, color: AppTheme.primaryBlue, size: 80),
+                                      )
+                                    : const Icon(Icons.person, color: AppTheme.primaryBlue, size: 80),
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
                     ),
                     const SizedBox(height: 16),
                     Text(

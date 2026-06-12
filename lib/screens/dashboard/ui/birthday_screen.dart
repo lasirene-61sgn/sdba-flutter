@@ -1,11 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
+import 'package:url_launcher/url_launcher.dart';
+import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 
-// Ensure these paths match your project structure
 import 'package:flutter_app/config/theme.dart';
 import 'package:flutter_app/screens/members/model/member_model.dart';
-import 'package:flutter_app/screens/members/notifier/member_notifier.dart';
+import 'package:flutter_app/screens/dashboard/notifier/dashboard_notifier.dart';
 
 class BirthdayScreen extends ConsumerStatefulWidget {
   const BirthdayScreen({super.key});
@@ -15,95 +16,47 @@ class BirthdayScreen extends ConsumerStatefulWidget {
 }
 
 class _BirthdayScreenState extends ConsumerState<BirthdayScreen> {
-  DateTime? _startDate;
-  DateTime? _endDate;
-  final _formatter = DateFormat('dd MMM');
+  final List<String> _months = [
+    'January', 'February', 'March', 'April', 'May', 'June',
+    'July', 'August', 'September', 'October', 'November', 'December'
+  ];
+
+  late String _selectedMonth;
+  late ScrollController _scrollController;
 
   @override
   void initState() {
     super.initState();
+    _selectedMonth = DateFormat('MMMM').format(DateTime.now());
+    
+    int monthIndex = _months.indexOf(_selectedMonth);
+    // Approximate width of each choice chip to calculate scroll offset
+    double initialOffset = monthIndex > 2 ? (monthIndex - 1) * 90.0 : 0.0;
+    _scrollController = ScrollController(initialScrollOffset: initialOffset);
+
     Future.microtask(() {
-      // Initial data load
-      ref.read(membersNotifierProvider.notifier).loadMembers('api/customer/customers');
-    });
-  }
-
-  // Logic: Check if birthday is Today
-  bool _isToday(DateTime dob) {
-    final now = DateTime.now();
-    return dob.day == now.day && dob.month == now.month;
-  }
-
-  // Logic: Range Filtering ignoring Year
-  bool _isInRange(DateTime dob) {
-    // Default to Today if no filter is active
-    if (_startDate == null && _endDate == null) {
-      return _isToday(dob);
-    }
-
-    // Convert to MMDD format (e.g., 305 for March 5th)
-    final start = (_startDate ?? _endDate)!.month * 100 + (_startDate ?? _endDate)!.day;
-    final end = (_endDate ?? _startDate)!.month * 100 + (_endDate ?? _startDate)!.day;
-    final target = dob.month * 100 + dob.day;
-
-    if (start <= end) {
-      return target >= start && target <= end;
-    } else {
-      // Handles ranges crossing New Year (e.g., Dec to Jan)
-      return target >= start || target <= end;
-    }
-  }
-
-  // Picker that hides year selection by restricting range to current year
-  Future<void> _pickDate({required bool isStart}) async {
-    final now = DateTime.now();
-    final picked = await showDatePicker(
-      context: context,
-      initialDate: DateTime(now.year, now.month, now.day),
-      firstDate: DateTime(now.year, 1, 1), // Lock to current year
-      lastDate: DateTime(now.year, 12, 31), // Lock to current year
-      initialDatePickerMode: DatePickerMode.day,
-      helpText: isStart ? 'START DAY & MONTH' : 'END DAY & MONTH',
-      builder: (context, child) {
-        return Theme(
-          data: Theme.of(context).copyWith(
-            colorScheme: const ColorScheme.light(
-              primary: AppTheme.ssjsSecondaryBlue,
-              onPrimary: Colors.white,
-              onSurface: Colors.black,
-            ),
-            // Hide the year from the header if possible in the current Flutter version
-            textTheme: const TextTheme(
-              headlineMedium: TextStyle(fontSize: 20),
-            ),
-          ),
-          child: child!,
-        );
-      },
-    );
-
-    if (picked == null) return;
-
-    setState(() {
-      if (isStart) {
-        _startDate = picked;
-      } else {
-        _endDate = picked;
-      }
+      ref.read(dashboardNotifierProvider.notifier).loadBirthdays();
     });
   }
 
   @override
-  Widget build(BuildContext context) {
-    final state = ref.watch(membersNotifierProvider);
+  void dispose() {
+    _scrollController.dispose();
+    super.dispose();
+  }
 
-    final filteredMembers = state.membersList.where((m) {
-      if (m.dateOfBirth == null) return false;
-      return _isInRange(m.dateOfBirth!);
-    }).toList();
+  bool _isToday(DateTime date) {
+    final now = DateTime.now();
+    return date.day == now.day && date.month == now.month;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final state = ref.watch(dashboardNotifierProvider);
+    final monthData = state.birthdayData[_selectedMonth] ?? {};
 
     return Scaffold(
-      backgroundColor: Colors.white,
+      backgroundColor: Colors.grey.shade100,
       appBar: AppBar(
         backgroundColor: AppTheme.ssjsSecondaryBlue,
         title: const Text('Birthdays', style: TextStyle(color: Colors.white)),
@@ -112,121 +65,360 @@ class _BirthdayScreenState extends ConsumerState<BirthdayScreen> {
         actions: [
           IconButton(
             icon: const Icon(Icons.refresh),
-            onPressed: () => ref.read(membersNotifierProvider.notifier).loadMembers('api/customer/customers'),
+            onPressed: () => ref.read(dashboardNotifierProvider.notifier).loadBirthdays(),
           ),
         ],
       ),
       body: SafeArea(
         child: Column(
           children: [
-            // Filter Row
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 12.0),
-              child: Row(
-                children: [
-                  _buildFilterButton(
-                    label: 'Today',
-                    isSelected: _startDate == null && _endDate == null,
-                    flex: 1,
-                    onTap: () => setState(() {
-                      _startDate = null;
-                      _endDate = null;
-                    }),
-                  ),
-                  const SizedBox(width: 8),
-                  _buildFilterButton(
-                    label: _startDate == null ? 'Start' : _formatter.format(_startDate!),
-                    isSelected: _startDate != null,
-                    flex: 2,
-                    onTap: () => _pickDate(isStart: true),
-                  ),
-                  const SizedBox(width: 8),
-                  _buildFilterButton(
-                    label: _endDate == null ? 'End' : _formatter.format(_endDate!),
-                    isSelected: _endDate != null,
-                    flex: 2,
-                    onTap: () => _pickDate(isStart: false),
-                  ),
-                ],
+            // Month Selector
+            Container(
+              height: 60,
+              padding: const EdgeInsets.symmetric(vertical: 8),
+              color: Colors.white,
+              child: ListView.builder(
+                controller: _scrollController,
+                scrollDirection: Axis.horizontal,
+                padding: const EdgeInsets.symmetric(horizontal: 12),
+                itemCount: _months.length,
+                itemBuilder: (context, index) {
+                  final month = _months[index];
+                  final isSelected = month == _selectedMonth;
+                  return Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 4),
+                    child: ChoiceChip(
+                      label: Text(
+                        month,
+                        style: TextStyle(
+                          color: isSelected ? Colors.white : Colors.black87,
+                          fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
+                        ),
+                      ),
+                      selected: isSelected,
+                      showCheckmark: false,
+                      selectedColor: AppTheme.ssjsSecondaryBlue,
+                      backgroundColor: Colors.grey.shade200,
+                      onSelected: (selected) {
+                        if (selected) {
+                          setState(() {
+                            _selectedMonth = month;
+                          });
+                        }
+                      },
+                    ),
+                  );
+                },
               ),
             ),
-            Expanded(child: _buildBody(state, filteredMembers)),
-          ],
-        ),
-      ),
-    );
-  }
 
-  Widget _buildFilterButton({required String label, required bool isSelected, required int flex, required VoidCallback onTap}) {
-    return Expanded(
-      flex: flex,
-      child: OutlinedButton(
-        onPressed: onTap,
-        style: OutlinedButton.styleFrom(
-          backgroundColor: isSelected ? AppTheme.ssjsSecondaryBlue : Colors.white,
-          foregroundColor: isSelected ? Colors.white : Colors.black,
-          side: BorderSide(color: isSelected ? AppTheme.ssjsSecondaryBlue : Colors.black12),
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
-          padding: const EdgeInsets.symmetric(vertical: 12),
-        ),
-        child: Text(label, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
-      ),
-    );
-  }
+            // Members List
+            Expanded(
+              child: state.isLoading && state.birthdayData.isEmpty
+                  ? const Center(child: CircularProgressIndicator(color: AppTheme.ssjsSecondaryBlue))
+                  : monthData.isEmpty
+                      ? Center(
+                          child: Column(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              const Icon(Icons.cake_outlined, size: 64, color: Colors.grey),
+                              const SizedBox(height: 16),
+                              Text(
+                                'No birthdays in $_selectedMonth',
+                                style: const TextStyle(color: Colors.grey, fontSize: 16),
+                              ),
+                            ],
+                          ),
+                        )
+                      : ListView(
+                          padding: const EdgeInsets.all(16),
+                          children: monthData.entries.map((entry) {
+                            final dateKey = entry.key; // Example: "12-06-2026"
+                            final members = entry.value;
+                            
+                            // Try to format dateKey beautifully if possible
+                            String displayDate = dateKey;
+                            try {
+                              final parts = dateKey.split('-');
+                              if (parts.length == 3) {
+                                final d = int.parse(parts[0]);
+                                final m = int.parse(parts[1]);
+                                final y = int.parse(parts[2]);
+                                final parsedDate = DateTime(y, m, d);
+                                displayDate = DateFormat('dd MMMM').format(parsedDate);
+                              }
+                            } catch (e) {
+                              // keep raw string if parsing fails
+                            }
 
-  Widget _buildBody(state, filteredMembers) {
-    if (state.isLoading && filteredMembers.isEmpty) {
-      return const Center(child: CircularProgressIndicator(color: AppTheme.ssjsSecondaryBlue));
-    }
-    if (filteredMembers.isEmpty) {
-      return Center(
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            const Icon(Icons.cake_outlined, size: 64, color: Colors.grey),
-            const SizedBox(height: 16),
-            Text(
-              (_startDate != null || _endDate != null) ? 'No birthdays in this range' : 'No birthdays today 🎂',
-              style: const TextStyle(color: Colors.grey, fontSize: 16),
+                            return Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Padding(
+                                  padding: const EdgeInsets.symmetric(vertical: 8.0, horizontal: 4.0),
+                                  child: Text(
+                                    displayDate,
+                                    style: const TextStyle(
+                                      fontWeight: FontWeight.bold,
+                                      fontSize: 16,
+                                      color: Colors.black87,
+                                    ),
+                                  ),
+                                ),
+                                ...members.map((m) => _buildMemberTile(m)),
+                                const SizedBox(height: 8),
+                              ],
+                            );
+                          }).toList(),
+                        ),
             ),
           ],
         ),
-      );
-    }
-    return ListView.builder(
-      itemCount: filteredMembers.length,
-      itemBuilder: (context, index) => _buildMemberTile(filteredMembers[index]),
+      ),
+    );
+  }
+
+  void _showMemberDetails(BuildContext context, Member member) {
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
+      builder: (context) {
+        return DraggableScrollableSheet(
+          initialChildSize: 0.45,
+          minChildSize: 0.3,
+          maxChildSize: 0.8,
+          expand: false,
+          builder: (context, scrollController) {
+            return Container(
+              padding: const EdgeInsets.all(20),
+              child: ListView(
+                controller: scrollController,
+                children: [
+                  Center(
+                    child: Container(
+                      width: 40,
+                      height: 5,
+                      margin: const EdgeInsets.only(bottom: 20),
+                      decoration: BoxDecoration(
+                        color: Colors.grey.shade300,
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                    ),
+                  ),
+                  Row(
+                    children: [
+                      CircleAvatar(
+                        radius: 30,
+                        backgroundColor: AppTheme.ssjsSecondaryBlue.withOpacity(0.1),
+                        backgroundImage: member.image != null && member.image!.isNotEmpty 
+                            ? NetworkImage(member.image!) 
+                            : null,
+                        child: member.image == null || member.image!.isEmpty
+                            ? const Icon(Icons.person, color: AppTheme.ssjsSecondaryBlue, size: 30)
+                            : null,
+                      ),
+                      const SizedBox(width: 16),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(member.name, style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold)),
+                            const SizedBox(height: 4),
+                            if (member.dateOfBirth != null)
+                              Text('Birthday: ${DateFormat('dd MMMM yyyy').format(member.dateOfBirth!)}', style: const TextStyle(color: Colors.grey)),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 16),
+                  if (member.mobile.isNotEmpty || (member.email != null && member.email!.isNotEmpty))
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                      children: [
+                        if (member.mobile.isNotEmpty)
+                          _buildActionButton(const Icon(Icons.call, color: Colors.green), Colors.green, () => launchUrl(Uri.parse('tel:${member.mobile}'))),
+                        if (member.mobile.isNotEmpty)
+                          _buildActionButton(const Icon(Icons.message, color: Colors.blue), Colors.blue, () => launchUrl(Uri.parse('sms:${member.mobile}'))),
+                        if (member.whatsapp != null && member.whatsapp!.isNotEmpty)
+                          _buildActionButton(const FaIcon(FontAwesomeIcons.whatsapp, color: Color(0xFF25D366)), const Color(0xFF25D366), () => launchUrl(Uri.parse('https://wa.me/${member.whatsapp}'))),
+                        if (member.email != null && member.email!.isNotEmpty)
+                          _buildActionButton(const Icon(Icons.email, color: Colors.red), Colors.red, () => launchUrl(Uri.parse('mailto:${member.email}'))),
+                      ],
+                    ),
+                  const SizedBox(height: 24),
+                  
+                  // Details Info
+                  if ((member.fatherName != null && member.fatherName!.isNotEmpty) ||
+                      (member.gotra != null && member.gotra!.isNotEmpty) ||
+                      (member.gender != null && member.gender!.isNotEmpty) ||
+                      (member.age != null) ||
+                      (member.bloodGroup != null && member.bloodGroup!.isNotEmpty) ||
+                      (member.education != null && member.education!.isNotEmpty) ||
+                      (member.hobbies != null && member.hobbies!.isNotEmpty) ||
+                      (member.nativePlace != null && member.nativePlace!.isNotEmpty)) ...[
+                    const Text("Personal Info", style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
+                    const SizedBox(height: 8),
+                    if (member.fatherName != null && member.fatherName!.isNotEmpty) _buildDetailRow("Father's Name", member.fatherName!),
+                    if (member.gotra != null && member.gotra!.isNotEmpty) _buildDetailRow("Gotra", member.gotra!),
+                    if (member.gender != null && member.gender!.isNotEmpty) _buildDetailRow("Gender", member.gender!),
+                    if (member.age != null) _buildDetailRow("Age", member.age.toString()),
+                    if (member.bloodGroup != null && member.bloodGroup!.isNotEmpty) _buildDetailRow("Blood Group", member.bloodGroup!),
+                    if (member.education != null && member.education!.isNotEmpty) _buildDetailRow("Education", member.education!),
+                    if (member.hobbies != null && member.hobbies!.isNotEmpty) _buildDetailRow("Hobbies", member.hobbies!),
+                    if (member.nativePlace != null && member.nativePlace!.isNotEmpty) _buildDetailRow("Native Place", member.nativePlace!),
+                    const Divider(height: 32),
+                  ],
+
+                  if ((member.occupation != null && member.occupation!.isNotEmpty) ||
+                      (member.businessType != null && member.businessType!.isNotEmpty) ||
+                      (member.businessName != null && member.businessName!.isNotEmpty) ||
+                      (member.msFirmName != null && member.msFirmName!.isNotEmpty) ||
+                      (member.productService != null && member.productService!.isNotEmpty) ||
+                      (member.officeAddress != null && member.officeAddress!.isNotEmpty)) ...[
+                    const Text("Professional Info", style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
+                    const SizedBox(height: 8),
+                    if (member.occupation != null && member.occupation!.isNotEmpty) _buildDetailRow("Occupation", member.occupation!),
+                    if (member.businessType != null && member.businessType!.isNotEmpty) _buildDetailRow("Business Type", member.businessType!),
+                    if (member.businessName != null && member.businessName!.isNotEmpty) _buildDetailRow("Business Name", member.businessName!),
+                    if (member.msFirmName != null && member.msFirmName!.isNotEmpty) _buildDetailRow("Firm Name", member.msFirmName!),
+                    if (member.productService != null && member.productService!.isNotEmpty) _buildDetailRow("Products/Services", member.productService!),
+                    if (member.officeAddress != null && member.officeAddress!.isNotEmpty) _buildDetailRow("Office Address", member.officeAddress!),
+                    const Divider(height: 32),
+                  ],
+                  
+                  // Address Info
+                  if ((member.village != null) || (member.area != null && member.area!.isNotEmpty) || (member.city != null && member.city!.isNotEmpty)) ...[
+                    const Text("Address Info", style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
+                    const SizedBox(height: 8),
+                    if (member.village != null) _buildDetailRow("Village", member.village!.name),
+                    if (member.area != null && member.area!.isNotEmpty) _buildDetailRow("Area", member.area!),
+                    if (member.city != null && member.city!.isNotEmpty) _buildDetailRow("City", member.city!),
+                  ],
+                  const SizedBox(height: 32),
+                ],
+              ),
+            );
+          },
+        );
+      },
+    );
+  }
+
+  Widget _buildActionButton(Widget icon, Color color, VoidCallback onTap) {
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(50),
+      child: Container(
+        padding: const EdgeInsets.all(12),
+        decoration: BoxDecoration(
+          color: color.withOpacity(0.1),
+          shape: BoxShape.circle,
+        ),
+        child: icon,
+      ),
+    );
+  }
+
+  Widget _buildDetailRow(String label, String value) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 6.0),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          SizedBox(
+            width: 120,
+            child: Text(
+              label,
+              style: const TextStyle(color: Colors.grey, fontWeight: FontWeight.w500),
+            ),
+          ),
+          const Text(":  ", style: TextStyle(color: Colors.grey)),
+          Expanded(
+            child: Text(
+              value,
+              style: const TextStyle(fontWeight: FontWeight.w500),
+            ),
+          ),
+        ],
+      ),
     );
   }
 
   Widget _buildMemberTile(Member member) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-      decoration: const BoxDecoration(border: Border(bottom: BorderSide(color: AppTheme.dividerGrey, width: 0.5))),
-      child: Row(
-        children: [
-          CircleAvatar(
-            radius: 28,
-            backgroundColor: AppTheme.backgroundGrey,
-            backgroundImage: member.image != null ? NetworkImage(member.image!) : null,
-            child: member.image == null ? const Icon(Icons.person, color: AppTheme.ssjsSecondaryBlue) : null,
+    final isToday = member.dateOfBirth != null && _isToday(member.dateOfBirth!);
+
+    return GestureDetector(
+      onTap: () => _showMemberDetails(context, member),
+      child: Opacity(
+      opacity: isToday ? 1.0 : 0.5,
+      child: Container(
+        margin: const EdgeInsets.only(bottom: 12),
+        decoration: BoxDecoration(
+          color: isToday ? AppTheme.ssjsSecondaryBlue.withOpacity(0.05) : Colors.white,
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(
+            color: isToday ? AppTheme.ssjsSecondaryBlue.withOpacity(0.5) : Colors.grey.shade300, 
+            width: isToday ? 1.5 : 0.5
           ),
-          const SizedBox(width: 16),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(member.name, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
-                const SizedBox(height: 4),
-                Text(DateFormat('dd MMM').format(member.dateOfBirth!), style: const TextStyle(color: Colors.grey)),
-              ],
+          boxShadow: [
+            if (isToday)
+              BoxShadow(
+                color: AppTheme.ssjsSecondaryBlue.withOpacity(0.1),
+                blurRadius: 8,
+                offset: const Offset(0, 4),
+              )
+            else
+              BoxShadow(
+                color: Colors.black.withOpacity(0.02),
+                blurRadius: 4,
+                offset: const Offset(0, 2),
+              ),
+          ],
+        ),
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+        child: Row(
+          children: [
+            CircleAvatar(
+              radius: 24,
+              backgroundColor: isToday ? AppTheme.ssjsSecondaryBlue.withOpacity(0.2) : Colors.grey.withOpacity(0.1),
+              backgroundImage: member.image != null && member.image!.isNotEmpty ? NetworkImage(member.image!) : null,
+              child: member.image == null || member.image!.isEmpty
+                  ? Icon(Icons.cake, color: isToday ? AppTheme.ssjsSecondaryBlue : Colors.grey)
+                  : null,
             ),
-          ),
-          if (_isToday(member.dateOfBirth!))
-            const Chip(label: Text("TODAY", style: TextStyle(fontSize: 10, color: Colors.green)), backgroundColor: Color(0xFFE8F5E9)),
-          const Icon(Icons.chevron_right, color: AppTheme.dividerGrey),
-        ],
+            const SizedBox(width: 16),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    member.name, 
+                    style: TextStyle(
+                      fontWeight: FontWeight.bold, 
+                      fontSize: 16,
+                      color: isToday ? Colors.black : Colors.grey.shade700,
+                    )
+                  ),
+                  const SizedBox(height: 4),
+                  if (member.dateOfBirth != null)
+                    Text(DateFormat('dd MMM').format(member.dateOfBirth!), style: const TextStyle(color: Colors.grey)),
+                ],
+              ),
+            ),
+            if (isToday)
+              const Chip(
+                label: Text("TODAY", style: TextStyle(fontSize: 10, color: Colors.green, fontWeight: FontWeight.bold)),
+                backgroundColor: Color(0xFFE8F5E9),
+                padding: EdgeInsets.zero,
+                side: BorderSide.none,
+              ),
+          ],
+        ),
       ),
-    );
+    ));
   }
 }

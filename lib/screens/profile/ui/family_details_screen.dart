@@ -24,7 +24,6 @@ class _FamilyDetailsScreenState extends ConsumerState<FamilyDetailsScreen> {
   @override
   void initState() {
     super.initState();
-    // Load data from API when screen opens
     Future.microtask(() {
       ref.read(profileNotifierProvider.notifier).loadMember();
     });
@@ -90,99 +89,128 @@ class _FamilyDetailsScreenState extends ConsumerState<FamilyDetailsScreen> {
           itemBuilder: (context, index) {
             final member = familyMembers[index];
             return Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
-              child: InkWell(
-                borderRadius: BorderRadius.circular(16), // Match card corners
-                onTap: () {
-                  Navigator.push(
-                    context,
-                    MaterialPageRoute(
-                      builder: (context) => FamilyMemberDetailScreen(member: member),
-                    ),
-                  );
-                },
-                child: Container(
-                  decoration: BoxDecoration(
-                    color: Colors.white,
-                    borderRadius: BorderRadius.circular(16),
-                    // Suble border instead of heavy shadow
-                    border: Border.all(color: Colors.grey.withOpacity(0.15), width: 1),
-                    boxShadow: [
-                      BoxShadow(
-                        color: Colors.black.withOpacity(0.03),
-                        blurRadius: 10,
-                        offset: const Offset(0, 4),
-                      ),
-                    ],
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+              child: AnimatedContainer(
+                duration: const Duration(milliseconds: 300),
+                decoration: BoxDecoration(
+                  gradient: const LinearGradient(
+                    colors: [Colors.white, Color(0xFFF8FAFC)],
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
                   ),
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
-                    child: Row(
-                      children: [
-                        // Clean Avatar Section
-                        Container(
-                          width: 54,
-                          height: 54,
-                          decoration: BoxDecoration(
-                            color: AppTheme.primaryBlue.withOpacity(0.08),
-                            shape: BoxShape.circle,
-                          ),
-                          child: ClipOval(
-                            child: (member.image != null && member.image!.isNotEmpty)
-                                ? Image.network(
-                              member.image!,
-                              fit: BoxFit.cover,
-                              loadingBuilder: (context, child, progress) {
-                                if (progress == null) return child;
-                                return const Center(child: SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2)));
-                              },
-                              errorBuilder: (context, error, stackTrace) => _buildDefaultIcon(member),
-                            )
-                                : _buildDefaultIcon(member),
-                          ),
+                  borderRadius: BorderRadius.circular(20),
+                  boxShadow: [
+                    BoxShadow(
+                      color: AppTheme.primaryBlue.withOpacity(0.06),
+                      blurRadius: 15,
+                      offset: const Offset(0, 8),
+                    ),
+                  ],
+                  border: Border.all(color: Colors.white, width: 2),
+                ),
+                child: Material(
+                  color: Colors.transparent,
+                  child: InkWell(
+                    borderRadius: BorderRadius.circular(20),
+                    onTap: () {
+                      Navigator.push(
+                        context,
+                        PageRouteBuilder(
+                          transitionDuration: const Duration(milliseconds: 400),
+                          pageBuilder: (_, __, ___) => FamilyMemberDetailScreen(member: member),
+                          transitionsBuilder: (_, anim, __, child) => FadeTransition(opacity: anim, child: child),
                         ),
-                        const SizedBox(width: 16),
-
-                        // Text Content Section
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                member.name,
-                                style: const TextStyle(
-                                  fontSize: 16,
-                                  fontWeight: FontWeight.w600,
-                                  color: Color(0xFF1A1A1A),
-                                  letterSpacing: -0.2,
+                      );
+                    },
+                    child: Padding(
+                      padding: const EdgeInsets.all(16.0),
+                      child: Row(
+                        children: [
+                          // Avatar with gradient border
+                          Container(
+                            padding: const EdgeInsets.all(3),
+                            decoration: BoxDecoration(
+                              shape: BoxShape.circle,
+                              color: AppTheme.primaryBlue,
+                              boxShadow: [
+                                BoxShadow(
+                                  color: AppTheme.ssjsPrimaryBlue.withOpacity(0.4),
+                                  blurRadius: 8,
+                                  offset: const Offset(0, 4),
                                 ),
+                              ],
+                            ),
+                            child: CircleAvatar(
+                              radius: 28,
+                              backgroundColor: Colors.white,
+                              child: ClipOval(
+                                child: (member.image != null && member.image!.isNotEmpty)
+                                    ? Image.network(
+                                        member.image!,
+                                        width: 56,
+                                        height: 56,
+                                        fit: BoxFit.cover,
+                                        errorBuilder: (context, error, stackTrace) => _buildDefaultIcon(member),
+                                      )
+                                    : _buildDefaultIcon(member),
                               ),
-                              const SizedBox(height: 4),
-                              Text(
-                                member.relationship,
-                                style: TextStyle(
-                                  fontSize: 13,
-                                  fontWeight: FontWeight.w400,
-                                  color: Colors.grey.shade600,
+                            ),
+                          ),
+                          const SizedBox(width: 16),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  member.name,
+                                  style: const TextStyle(
+                                    fontSize: 18,
+                                    fontWeight: FontWeight.w700,
+                                    color: Color(0xFF1E293B),
+                                    letterSpacing: -0.5,
+                                  ),
                                 ),
+                                const SizedBox(height: 6),
+                                Container(
+                                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                                  decoration: BoxDecoration(
+                                    color: AppTheme.primaryBlue.withOpacity(0.1),
+                                    borderRadius: BorderRadius.circular(20),
+                                  ),
+                                  child: Text(
+                                    member.relationship.toUpperCase(),
+                                    style: TextStyle(
+                                      fontSize: 11,
+                                      fontWeight: FontWeight.w600,
+                                      color: AppTheme.primaryBlue,
+                                      letterSpacing: 0.5,
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                          // Edit Button
+                          IconButton(
+                            icon: Container(
+                              padding: const EdgeInsets.all(8),
+                              decoration: BoxDecoration(
+                                color: Colors.white,
+                                shape: BoxShape.circle,
+                                boxShadow: [
+                                  BoxShadow(
+                                    color: Colors.black.withOpacity(0.05),
+                                    blurRadius: 5,
+                                    offset: const Offset(0, 2),
+                                  ),
+                                ],
                               ),
-                            ],
-                          ),
-                        ),
-
-                        // Actions Section
-                        Container(
-                          decoration: BoxDecoration(
-                            color: AppTheme.primaryBlue.withOpacity(0.05),
-                            borderRadius: BorderRadius.circular(12),
-                          ),
-                          child: IconButton(
-                            icon: const Icon(Icons.edit_outlined, size: 20),
-                            color: AppTheme.primaryBlue,
+                              child: Icon(Icons.edit_rounded, color: AppTheme.primaryBlue, size: 20),
+                            ),
                             onPressed: () => _editFamilyMember(member),
                           ),
-                        ),
-                      ],
+                        ],
+                      ),
                     ),
                   ),
                 ),
@@ -515,87 +543,214 @@ class FamilyMemberDetailScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
-        title: Text(member.name),
-        backgroundColor: AppTheme.ssjsSecondaryBlue,
-      ),
-      body: SingleChildScrollView(
-        padding: const EdgeInsets.all(16.0),
-        child: Column(
-          children: [
-            // Profile Header
-            Center(
-              child: CircleAvatar(
-                radius: 60,
-                backgroundColor: AppTheme.primaryBlue.withOpacity(0.1),
-                backgroundImage: (member.image != null && member.image!.isNotEmpty)
-                    ? NetworkImage(member.image!)
-                    : null,
-                child: (member.image == null || member.image!.isEmpty)
-                    ? const Icon(Icons.person, size: 60, color: AppTheme.primaryBlue)
-                    : null,
+      backgroundColor: const Color(0xFFF8FAFC),
+      body: CustomScrollView(
+        slivers: [
+          SliverAppBar(
+            expandedHeight: 300,
+            pinned: true,
+            backgroundColor: AppTheme.ssjsSecondaryBlue,
+            iconTheme: const IconThemeData(color: Colors.white),
+            flexibleSpace: FlexibleSpaceBar(
+              background: Stack(
+                fit: StackFit.expand,
+                children: [
+                  Container(
+                    decoration: const BoxDecoration(
+                      color: AppTheme.primaryBlue,
+                    ),
+                  ),
+                  Positioned.fill(
+                    child: CustomPaint(painter: AbstractShapesPainter()),
+                  ),
+                  Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      const SizedBox(height: 50),
+                      Hero(
+                        tag: 'avatar_${member.id}',
+                        child: Container(
+                          padding: const EdgeInsets.all(6),
+                          decoration: BoxDecoration(
+                            shape: BoxShape.circle,
+                            color: Colors.white.withOpacity(0.2),
+                            boxShadow: [
+                              BoxShadow(
+                                color: Colors.black.withOpacity(0.1),
+                                blurRadius: 15,
+                                offset: const Offset(0, 8),
+                              ),
+                            ],
+                          ),
+                          child: CircleAvatar(
+                            radius: 56,
+                            backgroundColor: Colors.white,
+                            backgroundImage: (member.image != null && member.image!.isNotEmpty)
+                                ? NetworkImage(member.image!)
+                                : null,
+                            child: (member.image == null || member.image!.isEmpty)
+                                ? const Icon(Icons.person, size: 56, color: Colors.grey)
+                                : null,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 16),
+                      Text(
+                        member.name,
+                        style: const TextStyle(
+                          fontSize: 28,
+                          fontWeight: FontWeight.bold,
+                          color: Colors.white,
+                          shadows: [Shadow(color: Colors.black26, blurRadius: 8, offset: Offset(0, 4))],
+                        ),
+                      ),
+                      const SizedBox(height: 6),
+                      Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+                        decoration: BoxDecoration(
+                          color: Colors.white.withOpacity(0.2),
+                          borderRadius: BorderRadius.circular(20),
+                        ),
+                        child: Text(
+                          member.relationship.toUpperCase(),
+                          style: const TextStyle(
+                            fontSize: 13,
+                            fontWeight: FontWeight.w600,
+                            color: Colors.white,
+                            letterSpacing: 1.5,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
               ),
             ),
-            const SizedBox(height: 24),
-
-            // Details Card
-            Card(
-              elevation: 2,
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-              child: Padding(
-                padding: const EdgeInsets.all(8.0),
-                child: Column(
-                  children: [
-                    _buildDetailRow('Relationship', member.relationship, Icons.family_restroom),
-                    _buildDetailRow('Mobile', member.mobile, Icons.phone),
-                    _buildDetailRow('Gender', member.gender, Icons.wc),
-                    _buildDetailRow('Date of Birth', member.dateOfBirth, Icons.cake),
-                    _buildDetailRow('Anniversary', member.anniversaryDate, Icons.favorite),
-                    _buildDetailRow('Gotra', member.gotra, Icons.groups),
-                    _buildDetailRow('Education', member.education, Icons.school),
-                    _buildDetailRow('Occupation', member.occupation, Icons.work),
-                    _buildDetailRow('Blood Group', member.bloodGroup, Icons.bloodtype),
-                    _buildDetailRow('Native Place', member.nativePlace, Icons.home),
-                    _buildDetailRow('Hobbies', member.hobbies, Icons.palette),
-                    _buildDetailRow('Notes', member.notes, Icons.note),
-
-                    // Special case for Matrimony
-                    // if (member.matrimony == true)
-                    //   const ListTile(
-                    //     leading: Icon(Icons.star, color: Colors.orange),
-                    //     title: Text("Open for Matrimony", style: TextStyle(fontWeight: FontWeight.bold)),
-                    //   ),
-                  ],
-                ),
+          ),
+          SliverToBoxAdapter(
+            child: Padding(
+              padding: const EdgeInsets.all(20.0),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Text(
+                    "Personal Information",
+                    style: TextStyle(
+                      fontSize: 20,
+                      fontWeight: FontWeight.w800,
+                      color: Color(0xFF1E293B),
+                    ),
+                  ),
+                  const SizedBox(height: 20),
+                  _buildStaggeredDetails(),
+                  const SizedBox(height: 40),
+                ],
               ),
             ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }
 
-  // 🔥 This helper method handles the "not empty / not null" logic
-  Widget _buildDetailRow(String label, dynamic value, IconData icon) {
+  Widget _buildStaggeredDetails() {
+    return Wrap(
+      spacing: 16,
+      runSpacing: 16,
+      children: [
+        _buildDetailCard('Mobile', member.mobile, Icons.phone_rounded, AppTheme.darkBlue),
+        _buildDetailCard('Gender', member.gender, Icons.wc_rounded, AppTheme.ssjsPrimaryBlue),
+        _buildDetailCard('Birthday', member.dateOfBirth, Icons.cake_rounded, AppTheme.accentOrange),
+        _buildDetailCard('Anniversary', member.anniversaryDate, Icons.favorite_rounded, AppTheme.lightOrange),
+        _buildDetailCard('Gotra', member.gotra, Icons.groups_rounded, AppTheme.secondaryBlue),
+        _buildDetailCard('Education', member.education, Icons.school_rounded, AppTheme.darkBlue),
+        _buildDetailCard('Occupation', member.occupation, Icons.work_rounded, AppTheme.ssjsSecondaryBlue),
+        _buildDetailCard('Blood Group', member.bloodGroup, Icons.bloodtype_rounded, AppTheme.accentOrange),
+        _buildDetailCard('Native Place', member.nativePlace, Icons.home_rounded, AppTheme.secondaryBlue),
+        _buildDetailCard('Hobbies', member.hobbies, Icons.palette_rounded, AppTheme.lightOrange),
+        _buildDetailCard('Notes', member.notes, Icons.note_rounded, AppTheme.darkBlue),
+      ],
+    );
+  }
+
+  Widget _buildDetailCard(String label, dynamic value, IconData icon, Color color) {
     if (value == null || value.toString().trim().isEmpty) {
-      return const SizedBox.shrink(); // Returns nothing if empty
+      return const SizedBox.shrink();
     }
 
-    // If the value is a DateTime, format it
     String displayValue = value.toString();
     if (value is DateTime) {
       displayValue = DateFormat('dd MMM yyyy').format(value);
     }
 
-    return Column(
-      children: [
-        ListTile(
-          leading: Icon(icon, color: AppTheme.primaryBlue),
-          title: Text(label, style: const TextStyle(fontSize: 12, color: Colors.grey)),
-          subtitle: Text(displayValue, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w500, color: Colors.black)),
-        ),
-        const Divider(height: 1, indent: 70),
-      ],
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(20),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(20),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withOpacity(0.04),
+            blurRadius: 15,
+            offset: const Offset(0, 8),
+          ),
+        ],
+      ),
+      child: Row(
+        children: [
+          Container(
+            padding: const EdgeInsets.all(14),
+            decoration: BoxDecoration(
+              color: color.withOpacity(0.12),
+              borderRadius: BorderRadius.circular(16),
+            ),
+            child: Icon(icon, color: color, size: 28),
+          ),
+          const SizedBox(width: 20),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  label,
+                  style: TextStyle(
+                    fontSize: 14,
+                    fontWeight: FontWeight.w600,
+                    color: Colors.grey.shade500,
+                    letterSpacing: 0.5,
+                  ),
+                ),
+                const SizedBox(height: 6),
+                Text(
+                  displayValue,
+                  style: const TextStyle(
+                    fontSize: 17,
+                    fontWeight: FontWeight.w800,
+                    color: Color(0xFF1E293B),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
     );
   }
+}
+
+class AbstractShapesPainter extends CustomPainter {
+  @override
+  void paint(Canvas canvas, Size size) {
+    final paint = Paint()
+      ..color = Colors.white.withOpacity(0.05)
+      ..style = PaintingStyle.fill;
+    
+    canvas.drawCircle(Offset(size.width * 0.1, size.height * 0.2), 80, paint);
+    canvas.drawCircle(Offset(size.width * 0.9, size.height * 0.8), 120, paint);
+    canvas.drawCircle(Offset(size.width * 0.8, size.height * 0.1), 50, paint);
+  }
+
+  @override
+  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
 }

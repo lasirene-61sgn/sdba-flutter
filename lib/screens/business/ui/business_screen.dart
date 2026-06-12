@@ -13,87 +13,10 @@ class BusinessScreen extends ConsumerStatefulWidget {
 }
 
 class _BusinessScreenState extends ConsumerState<BusinessScreen> {
-  final List<Map<String, dynamic>> _businesses = [
-    {
-      'name': 'Jain Textiles',
-      'owner': 'Rajesh Jain',
-      'category': 'Textile & Garments',
-      'phone': '+91 98765 43210',
-      'address': 'T Nagar, Chennai',
-      'description': 'Premium quality textiles and ethnic wear',
-      'icon': Icons.checkroom,
-      'color': const Color(0xFFE91E63),
-    },
-    {
-      'name': 'Sirohi Jewellers',
-      'owner': 'Amit Jain',
-      'category': 'Jewellery & Ornaments',
-      'phone': '+91 98765 43211',
-      'address': 'Mylapore, Chennai',
-      'description': 'Traditional and modern jewellery designs',
-      'icon': Icons.diamond,
-      'color': const Color(0xFFFFB300),
-    },
-    {
-      'name': 'Jain Sweets & Snacks',
-      'owner': 'Priya Jain',
-      'category': 'Food & Beverages',
-      'phone': '+91 98765 43212',
-      'address': 'Adyar, Chennai',
-      'description': 'Pure vegetarian sweets and savory items',
-      'icon': Icons.fastfood,
-      'color': const Color(0xFFFF5722),
-    },
-    {
-      'name': 'Tech Solutions',
-      'owner': 'Vikram Jain',
-      'category': 'IT & Software',
-      'phone': '+91 98765 43213',
-      'address': 'Anna Nagar, Chennai',
-      'description': 'Web & mobile app development services',
-      'icon': Icons.computer,
-      'color': const Color(0xFF2196F3),
-    },
-    {
-      'name': 'Jain Builders',
-      'owner': 'Suresh Jain',
-      'category': 'Real Estate & Construction',
-      'phone': '+91 98765 43214',
-      'address': 'Velachery, Chennai',
-      'description': 'Residential and commercial construction',
-      'icon': Icons.apartment,
-      'color': const Color(0xFF4CAF50),
-    },
-    {
-      'name': 'Granite & Marbles',
-      'owner': 'Mahesh Jain',
-      'category': 'Building Materials',
-      'phone': '+91 98765 43215',
-      'address': 'Porur, Chennai',
-      'description': 'Premium quality granite and marble stones',
-      'icon': Icons.layers,
-      'color': const Color(0xFF9C27B0),
-    },
-  ];
 
   String _searchQuery = '';
   String _selectedCategory = 'All';
 
-  List<String> get _categories {
-    final categories = _businesses.map((b) => b['category'] as String).toSet().toList();
-    categories.sort();
-    return ['All', ...categories];
-  }
-
-  List<Map<String, dynamic>> get _filteredBusinesses {
-    return _businesses.where((business) {
-      final matchesSearch = business['name'].toString().toLowerCase().contains(_searchQuery.toLowerCase()) ||
-          business['owner'].toString().toLowerCase().contains(_searchQuery.toLowerCase()) ||
-          business['category'].toString().toLowerCase().contains(_searchQuery.toLowerCase());
-      final matchesCategory = _selectedCategory == 'All' || business['category'] == _selectedCategory;
-      return matchesSearch && matchesCategory;
-    }).toList();
-  }
  @override
   void initState() {
     super.initState();
@@ -127,65 +50,67 @@ class _BusinessScreenState extends ConsumerState<BusinessScreen> {
       body: Column(
         children: [
           // Header with gradient
-          Container(
-            padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
-            decoration: const BoxDecoration(
-              // gradient: LinearGradient(
-              //   colors: [Color(0xFF1E90FF), Color(0xFF4DA6FF)],
-              //   begin: Alignment.topCenter,
-              //   end: Alignment.bottomCenter,
-              // ),
-              color: AppTheme.ssjsSecondaryBlue,
-              borderRadius: BorderRadius.only(
-                bottomLeft: Radius.circular(30),
-                bottomRight: Radius.circular(30),
+          if (!(state.businessList.isEmpty && _searchQuery.isEmpty && _selectedCategory == 'All' && !state.isLoading))
+            Container(
+              padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+              decoration: const BoxDecoration(
+                // gradient: LinearGradient(
+                //   colors: [Color(0xFF1E90FF), Color(0xFF4DA6FF)],
+                //   begin: Alignment.topCenter,
+                //   end: Alignment.bottomCenter,
+                // ),
+                color: AppTheme.ssjsSecondaryBlue,
+                borderRadius: BorderRadius.only(
+                  bottomLeft: Radius.circular(30),
+                  bottomRight: Radius.circular(30),
+                ),
               ),
-            ),
-            child: Column(
-              children: [
-                // Search Bar
-                Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 16),
-                  decoration: BoxDecoration(
-                    color: Colors.white,
-                    borderRadius: BorderRadius.circular(25),
-                    boxShadow: [
-                      BoxShadow(
-                        color: Colors.black.withOpacity(0.1),
-                        blurRadius: 10,
-                        offset: const Offset(0, 2),
+              child: Column(
+                children: [
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 16),
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      borderRadius: BorderRadius.circular(25),
+                      boxShadow: [
+                        BoxShadow(
+                          color: Colors.black.withOpacity(0.1),
+                          blurRadius: 10,
+                          offset: const Offset(0, 2),
+                        ),
+                      ],
+                    ),
+                    child: TextField( // Ensure controller is attached
+                      onChanged: (value) async {
+                        setState(() {
+                          _searchQuery = value;
+                        });
+                        // Your existing search logic
+                        if(_selectedCategory == 'All') {
+                          await ref
+                              .read(businessNotifierProvider.notifier)
+                              .loadBusiness("api/customer/business-names?search=$value");
+                        } else {
+                          await ref
+                              .read(businessNotifierProvider.notifier)
+                              .loadBusiness("api/customer/business-names?search=$value&category=$_selectedCategory");
+                        }
+                      },
+                      decoration: const InputDecoration(
+                        filled: false,
+                        hintText: 'Search businesses...',
+                        // Removes the line/border entirely
+                        border: InputBorder.none,
+                        enabledBorder: InputBorder.none,
+                        focusedBorder: InputBorder.none,
+                        // Icon inside the container
+                        icon: Icon(Icons.search, color: Color(0xFF1E90FF)),
+                        contentPadding: EdgeInsets.symmetric(vertical: 14),
+                        // Set suffixIcon to null to remove the cancel button
+                        suffixIcon: null,
                       ),
-                    ],
-                  ),
-                  child: TextField( // Ensure controller is attached
-                    onChanged: (value) async {
-                      // Your existing search logic
-                      if(_selectedCategory == 'All') {
-                        await ref
-                            .read(businessNotifierProvider.notifier)
-                            .loadBusiness("api/customer/business-names?search=$value");
-                      } else {
-                        await ref
-                            .read(businessNotifierProvider.notifier)
-                            .loadBusiness("api/customer/business-names?search=$value&category=$_selectedCategory");
-                      }
-                      setState(() {});
-                    },
-                    decoration: const InputDecoration(
-                      filled: false,
-                      hintText: 'Search businesses...',
-                      // Removes the line/border entirely
-                      border: InputBorder.none,
-                      enabledBorder: InputBorder.none,
-                      focusedBorder: InputBorder.none,
-                      // Icon inside the container
-                      icon: Icon(Icons.search, color: Color(0xFF1E90FF)),
-                      contentPadding: EdgeInsets.symmetric(vertical: 14),
-                      // Set suffixIcon to null to remove the cancel button
-                      suffixIcon: null,
                     ),
                   ),
-                ),
                 const SizedBox(height: 16),
                 // Category Filter
                 SizedBox(

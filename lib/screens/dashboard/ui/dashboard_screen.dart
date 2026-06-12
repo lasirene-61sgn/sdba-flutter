@@ -8,8 +8,11 @@ import 'package:flutter_app/screens/dashboard/ui/birthday_screen.dart';
 import 'package:flutter_app/screens/matrimoney/ui/matrimony_screen.dart';
 import 'package:flutter_app/screens/news/notifier/news_notifier.dart';
 import 'package:flutter_app/screens/news/ui/news_screen.dart';
+import 'package:flutter_app/screens/profile/model/profile_model.dart';
+import 'package:flutter_app/screens/profile/notifier/profile_notifier.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:url_launcher/url_launcher.dart';
+import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import '../../../config/theme.dart' show AppTheme;
 import '../../members/ui/members_screen.dart';
 import '../../commitie/ui/committee_screen.dart';
@@ -25,87 +28,172 @@ class DashboardScreen extends ConsumerStatefulWidget {
   ConsumerState<DashboardScreen> createState() => _DashboardScreenState();
 }
 
-class _DashboardScreenState extends ConsumerState<DashboardScreen> {
+class _DashboardScreenState extends ConsumerState<DashboardScreen> with TickerProviderStateMixin {
+  late AnimationController _badgeAnimController;
+  late AnimationController _entryAnimController;
+  late Animation<double> _fadeAnimation;
+  late Animation<Offset> _slideAnimation;
+
   @override
   void initState() {
     super.initState();
+    _badgeAnimController = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 1000),
+    )..repeat(reverse: true);
+
+    _entryAnimController = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 800),
+    );
+    _fadeAnimation = CurvedAnimation(
+      parent: _entryAnimController,
+      curve: Curves.easeIn,
+    );
+    _slideAnimation = Tween<Offset>(
+      begin: const Offset(0, 0.1),
+      end: Offset.zero,
+    ).animate(CurvedAnimation(
+      parent: _entryAnimController,
+      curve: Curves.easeOutCubic,
+    ));
+    _entryAnimController.forward();
     Future.microtask(() {
       ref.read(dashboardNotifierProvider.notifier).loadBirthdays();
       ref.read(dashboardNotifierProvider.notifier).loadBanner();
       ref.read(newsNotifierProvider.notifier).loadNews();
       ref.read(dashboardNotifierProvider.notifier).loadAnniversaries();
       ref.read(dashboardNotifierProvider.notifier).loadNotification();
+      ref.read(dashboardNotifierProvider.notifier).loadSocialLinks();
+      ref.read(dashboardNotifierProvider.notifier).loadDashboardCounters();
+      ref.read(profileNotifierProvider.notifier).loadProfile();
     });
+  }
+
+  @override
+  void dispose() {
+    _badgeAnimController.dispose();
+    _entryAnimController.dispose();
+    super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
     final state = ref.watch(dashboardNotifierProvider);
     final newsState = ref.watch(newsNotifierProvider);
+    final profileState = ref.watch(profileNotifierProvider);
     final unreadCount = state.notification.where((n) => n.isRead == false).length;
     return Scaffold(
-      appBar: AppBar(
-        backgroundColor: AppTheme.ssjsSecondaryBlue,
-        elevation: 0,
-        centerTitle: true,
-        title: const Text(
-          'Dashboard',
-          style: TextStyle(
-            color: Colors.white,
-            fontWeight: FontWeight.bold,
-            fontSize: 22,
-          ),
-        ),
-        actions: [
-          IconButton(
-      icon: Stack(
-        children: [
-          const Icon(
-            Icons.notifications_none_outlined,
-            color: Colors.white,
-            size: 28,
-          ),
-
-          if (unreadCount > 0)
-            Positioned(
-              right: 0,
-              top: 0,
-              child: Container(
-                padding: const EdgeInsets.all(4),
-                decoration: const BoxDecoration(
-                  color: Colors.red,
-                  shape: BoxShape.circle,
+      body: SafeArea(
+        child: FadeTransition(
+          opacity: _fadeAnimation,
+          child: SlideTransition(
+            position: _slideAnimation,
+            child: SingleChildScrollView(
+              child: Padding(
+            padding: const EdgeInsets.all(16.0),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    GestureDetector(
+                      onTap: () {
+                        if (profileState.profile != null) {
+                          _showProfileDetails(context, profileState.profile!);
+                        }
+                      },
+                      child: CircleAvatar(
+                        radius: 24,
+                        backgroundImage: (profileState.profile?.image != null && profileState.profile!.image!.isNotEmpty)
+                            ? NetworkImage(profileState.profile!.image!)
+                            : null,
+                        child: (profileState.profile?.image == null || profileState.profile!.image!.isEmpty)
+                            ? const Icon(Icons.person, size: 24)
+                            : null,
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: GestureDetector(
+                        onTap: () {
+                          if (profileState.profile != null) {
+                            _showProfileDetails(context, profileState.profile!);
+                          }
+                        },
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            const Text(
+                              'Welcome',
+                              style: TextStyle(
+                                fontSize: 14,
+                                color: Colors.grey,
+                              ),
+                            ),
+                            Text(
+                              (profileState.profile?.labelName != null && profileState.profile!.labelName!.isNotEmpty)
+                                  ? profileState.profile!.labelName!
+                                  : (profileState.profile?.name ?? 'User'),
+                              style: const TextStyle(
+                                fontSize: 18,
+                                fontWeight: FontWeight.bold,
+                                color: Colors.black87,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                    IconButton(
+                      icon: Stack(
+                        children: [
+                          const Icon(
+                            Icons.notifications_none_outlined,
+                            color: Colors.black87,
+                            size: 28,
+                          ),
+                          if (unreadCount > 0)
+                            Positioned(
+                              right: 0,
+                              top: 0,
+                              child: AnimatedBuilder(
+                                animation: _badgeAnimController,
+                                builder: (context, child) => Transform.scale(
+                                  scale: 1.0 + (_badgeAnimController.value * 0.25),
+                                  child: child,
+                                ),
+                                child: Container(
+                                  padding: const EdgeInsets.all(4),
+                                  decoration: const BoxDecoration(
+                                    color: Colors.red,
+                                    shape: BoxShape.circle,
+                                  ),
+                                  constraints:
+                                      const BoxConstraints(minWidth: 16, minHeight: 16),
+                                  child: Text(
+                                    unreadCount.toString(),
+                                    style: const TextStyle(
+                                      color: Colors.white,
+                                      fontSize: 10,
+                                      fontWeight: FontWeight.bold,
+                                    ),
+                                    textAlign: TextAlign.center,
+                                  ),
+                                ),
+                              ),
+                            ),
+                        ],
+                      ),
+                      onPressed: () {
+                        _showNotifications(context);
+                      },
+                    ),
+                  ],
                 ),
-                constraints:
-                const BoxConstraints(minWidth: 16, minHeight: 16),
-                child: Text(
-                  unreadCount.toString(),
-                  style: const TextStyle(
-                    color: Colors.white,
-                    fontSize: 10,
-                    fontWeight: FontWeight.bold,
-                  ),
-                  textAlign: TextAlign.center,
-                ),
-              ),
-            ),
-        ],
-      ),
-      onPressed: () {
-        _showNotifications(context);
-      },
-    ),
-          const SizedBox(width: 8),
-        ],
-      ),
-      body: SingleChildScrollView(
-        child: Padding(
-          padding: const EdgeInsets.all(16.0),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              // Section Header
-             if(newsState.newsList.isNotEmpty) const Text(
+                const SizedBox(height: 20),
+                // Section Header
+               if(newsState.newsList.isNotEmpty) const Text(
                 'Latest News',
                 style: TextStyle(
                   fontSize: 20,
@@ -134,8 +222,10 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
                 childAspectRatio: 1.1,
                 children: [
                   MenuButton(
+                    index: 0,
                     icon: Icons.groups_rounded,
                     label: 'Find A Member',
+                    badgeCount: state.dashboardCounters?.newCustomerCount ?? 0,
                     onTap: () {
                       Navigator.push(
                         context,
@@ -146,8 +236,10 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
                     },
                   ),
                   MenuButton(
+                    index: 1,
                     icon: Icons.receipt_long_rounded,
                     label: 'Events',
+                    badgeCount: state.dashboardCounters?.newEventCount ?? 0,
                     onTap: () {
                       Navigator.push(
                         context,
@@ -158,8 +250,10 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
                     },
                   ),
                   MenuButton(
+                    index: 2,
                     icon: Icons.people_alt_rounded,
                     label: 'Committee\nMembers',
+                    badgeCount: state.dashboardCounters?.newCommitteeCount ?? 0,
                     onTap: () {
                       Navigator.push(
                         context,
@@ -170,8 +264,10 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
                     },
                   ),
                   MenuButton(
+                    index: 3,
                     icon: Icons.photo_library_rounded,
                     label: 'Gallery',
+                    badgeCount: state.dashboardCounters?.newGalleryCount ?? 0,
                     onTap: () {
                       Navigator.push(
                         context,
@@ -182,8 +278,10 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
                     },
                   ),
                   MenuButton(
+                    index: 4,
                     icon: Icons.cake_rounded,
                     label: 'Today\'s\nBirthday',
+                    badgeCount: state.todayBirthdayCount,
                     onTap: () {
                       Navigator.push(
                         context,
@@ -195,8 +293,10 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
                     },
                   ),
                   MenuButton(
+                    index: 5,
                     icon: Icons.favorite_rounded,
                     label: 'Today\'s\nAnniversary',
+                    badgeCount: state.todayAnniversaryCount,
                     onTap: () {
                       Navigator.push(
                         context,
@@ -208,6 +308,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
                     },
                   ),
                   MenuButton(
+                    index: 6,
                     icon: Icons.person,
                     label: 'Matrimoney',
                     onTap: () {
@@ -220,6 +321,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
                     },
                   ),
                   MenuButton(
+                    index: 7,
                     icon: Icons.business_rounded,
                     label: 'Business\nDirectory',
                     onTap: () {
@@ -232,6 +334,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
                     },
                   ),
                   MenuButton(
+                    index: 8,
                     icon: Icons.support_agent_rounded,
                     label: 'HelpLine',
                     onTap: () {
@@ -245,177 +348,238 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
                   ),
                 ],
               ),
-              const SizedBox(height: 20),
+              const SizedBox(height: 30),
+              
+              // Social Media Icons Row
+              if (state.socialLinks != null &&
+                  (state.socialLinks!.facebookLink != null ||
+                   state.socialLinks!.whatsappLink != null ||
+                   state.socialLinks!.instagramLink != null ||
+                   state.socialLinks!.linkedinLink != null ||
+                   state.socialLinks!.emailLink != null ||
+                   state.socialLinks!.twitterLink != null ||
+                   state.socialLinks!.youtubeLink != null)) ...[
+                const Center(
+                  child: Text(
+                    'Connect with us',
+                    style: TextStyle(
+                      fontSize: 16,
+                      fontWeight: FontWeight.bold,
+                      color: Colors.black87,
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 16),
+                Center(
+                  child: Wrap(
+                    spacing: 20,
+                    alignment: WrapAlignment.center,
+                    children: [
+                      if (state.socialLinks!.facebookLink != null && state.socialLinks!.facebookLink!.isNotEmpty)
+                        _buildSocialIcon(
+                          icon: const FaIcon(FontAwesomeIcons.facebook, color: Color(0xFF1877F2), size: 24),
+                          color: const Color(0xFF1877F2),
+                          onTap: () => _launchURL(state.socialLinks!.facebookLink!),
+                        ),
+                      if (state.socialLinks!.whatsappLink != null && state.socialLinks!.whatsappLink!.isNotEmpty)
+                        _buildSocialIcon(
+                          icon: const FaIcon(FontAwesomeIcons.whatsapp, color: Color(0xFF25D366), size: 24),
+                          color: const Color(0xFF25D366),
+                          onTap: () {
+                            String waLink = state.socialLinks!.whatsappLink!;
+                            if (!waLink.startsWith('http')) {
+                              if (waLink.length == 10 && !waLink.startsWith('+')) waLink = '91$waLink';
+                              waLink = 'https://wa.me/$waLink';
+                            }
+                            _launchURL(waLink);
+                          },
+                        ),
+                      if (state.socialLinks!.instagramLink != null && state.socialLinks!.instagramLink!.isNotEmpty)
+                        _buildSocialIcon(
+                          icon: const FaIcon(FontAwesomeIcons.instagram, color: Color(0xFFE4405F), size: 24),
+                          color: const Color(0xFFE4405F),
+                          onTap: () => _launchURL(state.socialLinks!.instagramLink!),
+                        ),
+                      if (state.socialLinks!.linkedinLink != null && state.socialLinks!.linkedinLink!.isNotEmpty)
+                        _buildSocialIcon(
+                          icon: const FaIcon(FontAwesomeIcons.linkedin, color: Color(0xFF0A66C2), size: 24),
+                          color: const Color(0xFF0A66C2),
+                          onTap: () => _launchURL(state.socialLinks!.linkedinLink!),
+                        ),
+                      if (state.socialLinks!.twitterLink != null && state.socialLinks!.twitterLink!.isNotEmpty)
+                        _buildSocialIcon(
+                          icon: const FaIcon(FontAwesomeIcons.xTwitter, color: Colors.black, size: 24),
+                          color: Colors.black,
+                          onTap: () => _launchURL(state.socialLinks!.twitterLink!),
+                        ),
+                      if (state.socialLinks!.emailLink != null && state.socialLinks!.emailLink!.isNotEmpty)
+                        _buildSocialIcon(
+                          icon: const Icon(Icons.email, color: Color(0xFFD44638), size: 24),
+                          color: const Color(0xFFD44638),
+                          onTap: () => _launchURL('mailto:${state.socialLinks!.emailLink!}'),
+                        ),
+                      if (state.socialLinks!.youtubeLink != null && state.socialLinks!.youtubeLink!.isNotEmpty)
+                        _buildSocialIcon(
+                          icon: const FaIcon(FontAwesomeIcons.youtube, color: Color(0xFFFF0000), size: 24),
+                          color: const Color(0xFFFF0000),
+                          onTap: () => _launchURL(state.socialLinks!.youtubeLink!),
+                        ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 40),
+              ],
             ],
           ),
         ),
       ),
-    );
+      ),
+      ),
+    ));
   }
 
-  void _showTodayBirthdays(BuildContext context, WidgetRef ref) {
-    final state = ref.watch(dashboardNotifierProvider);
-    showDialog(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: Row(
-          children: [
-            Container(
-              padding: const EdgeInsets.all(8),
-              decoration: BoxDecoration(
-                gradient: const LinearGradient(
-                  colors: [Color(0xFFFF9A9E), Color(0xFFFAD0C4)],
-                ),
-                borderRadius: BorderRadius.circular(12),
-              ),
-              child: const Icon(Icons.cake, color: Colors.white),
+  Widget _buildProfileField(String label, String? value) {
+    if (value == null || value.trim().isEmpty) return const SizedBox.shrink();
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 6.0),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          SizedBox(
+            width: 120,
+            child: Text(
+              label,
+              style: const TextStyle(fontWeight: FontWeight.bold, color: Colors.grey),
             ),
-            const SizedBox(width: 12),
-            const Text('Today\'s Birthdays'),
-          ],
-        ),
-        content: SizedBox(
-          width: double.maxFinite,
-          child: state.birthdayList.isEmpty
-              ? const Padding(
-                  padding: EdgeInsets.all(16.0),
-                  child: Text(
-                    'No birthdays today',
-                    textAlign: TextAlign.center,
-                    style: TextStyle(color: Colors.grey),
-                  ),
-                )
-              : ListView.builder(
-                  shrinkWrap: true,
-                  itemCount: state.birthdayList.length,
-                  itemBuilder: (context, index) {
-                    final member = state.birthdayList[index];
-                    return Card(
-                      margin: const EdgeInsets.only(bottom: 8),
-                      child: ListTile(
-                        leading: Container(
-                          padding: const EdgeInsets.all(8),
-                          decoration: BoxDecoration(
-                            gradient: const LinearGradient(
-                              colors: [Color(0xFFFF9A9E), Color(0xFFFAD0C4)],
-                            ),
-                            shape: BoxShape.circle,
-                          ),
-                          child: const Icon(
-                            Icons.cake,
-                            color: Colors.white,
-                            size: 20,
-                          ),
-                        ),
-                        title: Text(
-                          member.name,
-                          style: const TextStyle(fontWeight: FontWeight.bold),
-                        ),
-                        subtitle: Text(member.mobile),
-                        trailing: IconButton(
-                          icon: const Icon(
-                            Icons.phone,
-                            color: Color(0xFFFF6B9D),
-                          ),
-                          onPressed: () {
-                            _makePhoneCall(member.mobile);
-                          },
-                        ),
-                      ),
-                    );
-                  },
-                ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context),
-            child: const Text('Close'),
+          ),
+          Expanded(
+            child: Text(
+              value.trim(),
+              style: const TextStyle(fontWeight: FontWeight.w500),
+            ),
           ),
         ],
       ),
     );
   }
 
-  void _showTodayAnniversaries(BuildContext context, WidgetRef ref) {
-    final state = ref.watch(dashboardNotifierProvider);
-    showDialog(
+  void _showProfileDetails(BuildContext context, Profile profile) {
+    showModalBottomSheet(
       context: context,
-      builder: (context) => AlertDialog(
-        title: Row(
-          children: [
-            Container(
-              padding: const EdgeInsets.all(8),
-              decoration: BoxDecoration(
-                gradient: const LinearGradient(
-                  colors: [Color(0xFFFD868C), Color(0xFFFEDBD0)],
-                ),
-                borderRadius: BorderRadius.circular(12),
-              ),
-              child: const Icon(Icons.favorite, color: Colors.white),
+      isScrollControlled: true,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
+      builder: (context) {
+        return SafeArea(
+          child: Container(
+            constraints: BoxConstraints(
+              maxHeight: MediaQuery.of(context).size.height * 0.85,
             ),
-            const SizedBox(width: 12),
-            const Text('Today\'s Anniversaries'),
-          ],
-        ),
-        content: SizedBox(
-          width: double.maxFinite,
-          child: state.anniversaryList.isEmpty
-              ? const Padding(
-                  padding: EdgeInsets.all(16.0),
-                  child: Text(
-                    'No anniversaries today',
-                    textAlign: TextAlign.center,
-                    style: TextStyle(color: Colors.grey),
+            padding: const EdgeInsets.all(20),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const Text(
+                  'Profile Details',
+                  style: TextStyle(
+                    fontSize: 20,
+                    fontWeight: FontWeight.bold,
                   ),
-                )
-              : ListView.builder(
-                  shrinkWrap: true,
-                  itemCount: state.anniversaryList.length,
-                  itemBuilder: (context, index) {
-                    final member = state.anniversaryList[index];
-                    return Card(
-                      margin: const EdgeInsets.only(bottom: 8),
-                      child: ListTile(
-                        leading: Container(
-                          padding: const EdgeInsets.all(8),
+                ),
+                const SizedBox(height: 16),
+                SizedBox(
+                  height: (profile.backgroundImage != null && profile.backgroundImage!.isNotEmpty) ? 200 : 80,
+                  child: Stack(
+                    alignment: Alignment.topCenter,
+                    children: [
+                      if (profile.backgroundImage != null && profile.backgroundImage!.isNotEmpty)
+                        Container(
+                          height: 160,
+                          width: double.infinity,
                           decoration: BoxDecoration(
-                            gradient: const LinearGradient(
-                              colors: [Color(0xFFFD868C), Color(0xFFFEDBD0)],
+                            borderRadius: BorderRadius.circular(12),
+                            image: DecorationImage(
+                              image: NetworkImage(profile.backgroundImage!),
+                              fit: BoxFit.cover,
                             ),
-                            shape: BoxShape.circle,
-                          ),
-                          child: const Icon(
-                            Icons.favorite,
-                            color: Colors.white,
-                            size: 20,
                           ),
                         ),
-                        title: Text(
-                          member.name,
-                          style: const TextStyle(fontWeight: FontWeight.bold),
-                        ),
-                        subtitle: Text(member.mobile),
-                        trailing: IconButton(
-                          icon: const Icon(
-                            Icons.phone,
-                            color: Color(0xFFE91E63),
+                      Positioned(
+                        bottom: 0,
+                        child: CircleAvatar(
+                          radius: 40,
+                          backgroundColor: Colors.white,
+                          child: CircleAvatar(
+                            radius: 36,
+                            backgroundImage: (profile.image != null && profile.image!.isNotEmpty)
+                                ? NetworkImage(profile.image!)
+                                : null,
+                            child: (profile.image == null || profile.image!.isEmpty)
+                                ? const Icon(Icons.person, size: 36)
+                                : null,
                           ),
-                          onPressed: () {
-                            _makePhoneCall(member.mobile);
-                          },
                         ),
                       ),
-                    );
-                  },
+                    ],
+                  ),
                 ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context),
-            child: const Text('Close'),
+                const SizedBox(height: 16),
+                Expanded(
+                  child: SingleChildScrollView(
+                    child: Column(
+                      children: [
+                        _buildProfileField('Name', profile.name),
+                        _buildProfileField('Label Name', profile.labelName),
+                        _buildProfileField('Mobile', profile.mobile),
+                        _buildProfileField('Email', profile.email),
+                        _buildProfileField('Father Name', profile.fatherName),
+                        _buildProfileField('Gotra', profile.gotra),
+                        _buildProfileField('District', profile.district),
+                        _buildProfileField('City', profile.city),
+                        _buildProfileField('Area', profile.area),
+                        _buildProfileField('Pincode', profile.pincode),
+                        _buildProfileField('State', profile.state),
+                        _buildProfileField('DNO', profile.dno),
+                        _buildProfileField('Street/Road', profile.streetRoad),
+                        _buildProfileField('Address 2', profile.address2),
+                        _buildProfileField('WhatsApp', profile.whatsapp),
+                        _buildProfileField('Age', profile.age),
+                        _buildProfileField('Gender', profile.gender),
+                        _buildProfileField('Education', profile.education),
+                        _buildProfileField('Occupation', profile.occupation),
+                        _buildProfileField('Blood Group', profile.bloodGroup),
+                        _buildProfileField('Hobbies', profile.hobbies),
+                        _buildProfileField('Native Place', profile.nativePlace),
+                        _buildProfileField('Business Type', profile.businessType),
+                        _buildProfileField('Business Name', profile.businessName),
+                        _buildProfileField('Product/Service', profile.productService),
+                        _buildProfileField('Office Address', profile.officeAddress),
+                        _buildProfileField('Firm Name', profile.msFirmName),
+                        if (profile.village != null) _buildProfileField('Village', profile.village!.name),
+                      ],
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 12),
+                SizedBox(
+                  width: double.infinity,
+                  child: ElevatedButton(
+                    onPressed: () => Navigator.pop(context),
+                    style: ElevatedButton.styleFrom(
+                      padding: const EdgeInsets.symmetric(vertical: 12),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                    ),
+                    child: const Text('Close'),
+                  ),
+                ),
+              ],
+            ),
           ),
-        ],
-      ),
+        );
+      },
     );
   }
 
@@ -659,61 +823,202 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
       ),
     );
   }
+
+  Widget _buildSocialIcon({required Widget icon, required Color color, required VoidCallback onTap}) {
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(50),
+      child: Container(
+        padding: const EdgeInsets.all(12),
+        decoration: BoxDecoration(
+          color: color.withValues(alpha: 0.1),
+          shape: BoxShape.circle,
+        ),
+        child: icon,
+      ),
+    );
+  }
+
+  Future<void> _launchURL(String url) async {
+    final Uri uri = Uri.parse(url);
+    try {
+      await launchUrl(uri, mode: LaunchMode.externalApplication);
+    } catch (e) {
+      debugPrint('Could not launch $url: $e');
+    }
+  }
 }
 
 // Custom Widget for the Gradient Menu Buttons
-class MenuButton extends StatelessWidget {
+class MenuButton extends StatefulWidget {
   final IconData icon;
   final String label;
   final VoidCallback onTap;
+  final int index;
+  final int badgeCount;
 
   const MenuButton({
     super.key,
     required this.icon,
     required this.label,
     required this.onTap,
+    required this.index,
+    this.badgeCount = 0,
   });
 
   @override
+  State<MenuButton> createState() => _MenuButtonState();
+}
+
+class _MenuButtonState extends State<MenuButton> with TickerProviderStateMixin {
+  late AnimationController _tapController;
+  late Animation<double> _scaleAnimation;
+
+  late AnimationController _animController;
+  late Animation<double> _animation;
+
+  @override
+  void initState() {
+    super.initState();
+    _tapController = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 150),
+    );
+    _scaleAnimation = Tween<double>(begin: 1.0, end: 0.9).animate(
+      CurvedAnimation(parent: _tapController, curve: Curves.easeInOut),
+    );
+
+    _animController = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 1500),
+    );
+
+    int type = widget.index % 4;
+    if (type == 0) {
+      _animation = Tween<double>(begin: 1.0, end: 1.15).animate(
+        CurvedAnimation(parent: _animController, curve: Curves.easeInOut),
+      );
+    } else if (type == 1) {
+      _animation = Tween<double>(begin: -4.0, end: 4.0).animate(
+        CurvedAnimation(parent: _animController, curve: Curves.easeInOut),
+      );
+    } else if (type == 2) {
+      _animation = Tween<double>(begin: -0.15, end: 0.15).animate(
+        CurvedAnimation(parent: _animController, curve: Curves.easeInOut),
+      );
+    } else {
+      _animation = Tween<double>(begin: -4.0, end: 4.0).animate(
+        CurvedAnimation(parent: _animController, curve: Curves.easeInOut),
+      );
+    }
+
+    Future.delayed(Duration(milliseconds: widget.index * 150), () {
+      if (mounted) {
+        _animController.repeat(reverse: true);
+      }
+    });
+  }
+
+  @override
+  void dispose() {
+    _tapController.dispose();
+    _animController.dispose();
+    super.dispose();
+  }
+
+  Widget _buildAnimatedIcon() {
+    int type = widget.index % 4;
+    return AnimatedBuilder(
+      animation: _animation,
+      builder: (context, child) {
+        if (type == 0) {
+          return Transform.scale(scale: _animation.value, child: child);
+        } else if (type == 1) {
+          return Transform.translate(offset: Offset(0, _animation.value), child: child);
+        } else if (type == 2) {
+          return Transform.rotate(angle: _animation.value, child: child);
+        } else {
+          return Transform.translate(offset: Offset(_animation.value, 0), child: child);
+        }
+      },
+      child: Icon(widget.icon, size: 48, color: Colors.white),
+    );
+  }
+
+  @override
   Widget build(BuildContext context) {
-    return InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(20),
-      child: Container(
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(20),
-          color: AppTheme.ssjsSecondaryBlue,
-          boxShadow: [
-            BoxShadow(
-              color: Colors.blue.withValues(alpha: 0.3),
-              blurRadius: 8,
-              offset: const Offset(0, 4),
-            ),
-          ],
-          // gradient: const LinearGradient(
-          //   begin: Alignment.topLeft,
-          //   end: Alignment.bottomRight,
-          //   colors: [
-          //     Color(0xFF4DA6FF),
-          //     Color(0xFF1E90FF),
-          //     Color(0xFF1873CC),
-          //   ],
-          // ),
+    return GestureDetector(
+      onTapDown: (_) => _tapController.forward(),
+      onTapUp: (_) {
+        _tapController.reverse();
+        widget.onTap();
+      },
+      onTapCancel: () => _tapController.reverse(),
+      child: AnimatedBuilder(
+        animation: _scaleAnimation,
+        builder: (context, child) => Transform.scale(
+          scale: _scaleAnimation.value,
+          child: child,
         ),
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
+        child: Stack(
           children: [
-            Icon(icon, size: 48, color: Colors.white),
-            const SizedBox(height: 8),
-            Text(
-              label,
-              textAlign: TextAlign.center,
-              style: const TextStyle(
-                color: Colors.white,
-                fontSize: 16,
-                fontWeight: FontWeight.bold,
+            Container(
+              constraints: const BoxConstraints.expand(),
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(20),
+                color: AppTheme.ssjsSecondaryBlue,
+                boxShadow: [
+                  BoxShadow(
+                    color: Colors.blue.withValues(alpha: 0.3),
+                    blurRadius: 8,
+                    offset: const Offset(0, 4),
+                  ),
+                ],
+              ),
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  _buildAnimatedIcon(),
+                  const SizedBox(height: 8),
+                  Text(
+                    widget.label,
+                    textAlign: TextAlign.center,
+                    style: const TextStyle(
+                      color: Colors.white,
+                      fontSize: 16,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                ],
               ),
             ),
+            if (widget.badgeCount > 0)
+              Positioned(
+                top: 8,
+                right: 8,
+                child: AnimatedBuilder(
+                  animation: _animController,
+                  builder: (context, child) => Transform.scale(
+                    scale: 1.0 + (_animController.value * 0.25),
+                    child: child,
+                  ),
+                  child: Container(
+                    padding: const EdgeInsets.all(6),
+                    decoration: const BoxDecoration(
+                      color: Colors.red,
+                      shape: BoxShape.circle,
+                    ),
+                    child: Text(
+                      widget.badgeCount > 99 ? '99+' : widget.badgeCount.toString(),
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontSize: 11,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                  ),
+                ),
+              ),
           ],
         ),
       ),

@@ -223,6 +223,41 @@ class LoginNotifier extends StateNotifier<LoginState> {
       state = state.copyWith(isLoading: false, error: "Logout failed");
     }
   }
+
+  Future<void> deleteAccount() async {
+    state = state.copyWith(isLoading: true);
+    try {
+      final token =
+          state.user?.token ??
+          await SharedPreferencesHelper().getString("token");
+      
+      if (token != null && token.isNotEmpty) {
+        final response = await Repo().deleteAccount(token);
+        
+        // Check if the backend request was successful
+        if (response != null && response['status'] != 1) {
+           final errorMsg = response['message'] is String 
+              ? response['message'] 
+              : (response['message']?["message"] ?? 'Failed to delete account');
+           Toaster.showError(errorMsg);
+           state = state.copyWith(isLoading: false, error: errorMsg);
+           return;
+        }
+      }
+
+      await SharedPreferencesHelper().init();
+      await SharedPreferencesHelper().clear();
+
+      Get.offAllNamed(AppRoutes.login);
+
+      state = const LoginState();
+      Toaster.showSuccess("Account deleted successfully");
+    } catch (e, stackTrace) {
+      print("Delete account error: $e\n$stackTrace");
+      state = state.copyWith(isLoading: false, error: "Delete account failed");
+      Toaster.showError("Network error or invalid server response");
+    }
+  }
 }
 
 final loginProvider = StateNotifierProvider<LoginNotifier, LoginState>(
