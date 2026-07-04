@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter_app/config/theme.dart';
 import 'package:flutter_app/screens/auth/login/notifier/login_notifier.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -132,15 +133,8 @@ class _OTPVerificationScreenState extends ConsumerState<OTPVerificationScreen> {
   Widget build(BuildContext context) {
     final state = ref.read(loginProvider);
     return Scaffold(
-      backgroundColor: Colors.white,
-      appBar: AppBar(
-        backgroundColor: Colors.white,
-        elevation: 0,
-        leading: IconButton(
-          icon: const Icon(Icons.arrow_back, color: Color(0xFF1E90FF)),
-          onPressed: () => Navigator.pop(context),
-        ),
-      ),
+      backgroundColor: AppTheme.backgroundWhite,
+      appBar: AppBar(),
       body: SafeArea(
         child: SingleChildScrollView(
           padding: const EdgeInsets.all(24.0),

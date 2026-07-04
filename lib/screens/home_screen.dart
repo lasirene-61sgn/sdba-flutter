@@ -43,13 +43,13 @@ class _HomeScreenState extends State<HomeScreen> {
           child: Container(
             margin: const EdgeInsets.only(left: 16, right: 16, bottom: 16),
             decoration: BoxDecoration(
-              color: AppTheme.ssjsPrimaryBlue,
+              color: Colors.white,
               borderRadius: BorderRadius.circular(30),
               boxShadow: [
                 BoxShadow(
-                  color: AppTheme.ssjsPrimaryBlue.withOpacity(0.3),
-                  blurRadius: 20,
-                  offset: const Offset(0, 10),
+                  color: Colors.black.withOpacity(0.08),
+                  blurRadius: 24,
+                  offset: const Offset(0, 8),
                 ),
               ],
             ),
@@ -153,7 +153,7 @@ class _AnimatedNavItemState extends State<AnimatedNavItem> with SingleTickerProv
             vertical: 10,
           ),
           decoration: BoxDecoration(
-            color: widget.isSelected ? Colors.white : Colors.transparent,
+            color: widget.isSelected ? const Color(0xFFE5F0FF) : Colors.transparent,
             borderRadius: BorderRadius.circular(20),
           ),
           child: Row(
@@ -168,7 +168,7 @@ class _AnimatedNavItemState extends State<AnimatedNavItem> with SingleTickerProv
                 child: Icon(
                   widget.icon,
                   key: ValueKey<bool>(widget.isSelected),
-                  color: widget.isSelected ? AppTheme.ssjsPrimaryBlue : Colors.white70,
+                  color: widget.isSelected ? const Color(0xFF1E88E5) : const Color(0xFF7E8B9B),
                   size: 24,
                 ),
               ),
@@ -181,7 +181,7 @@ class _AnimatedNavItemState extends State<AnimatedNavItem> with SingleTickerProv
                         child: Text(
                           widget.label,
                           style: const TextStyle(
-                            color: AppTheme.ssjsPrimaryBlue,
+                            color: Color(0xFF1E88E5),
                             fontWeight: FontWeight.bold,
                             fontSize: 14,
                           ),

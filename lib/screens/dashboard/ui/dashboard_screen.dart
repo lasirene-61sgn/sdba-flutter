@@ -77,6 +77,21 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> with TickerPr
     super.dispose();
   }
 
+  Widget _buildSectionHeader(String title) {
+    return Padding(
+      padding: const EdgeInsets.only(top: 24, bottom: 12),
+      child: Text(
+        title,
+        style: const TextStyle(
+          fontSize: 14,
+          fontWeight: FontWeight.w800,
+          color: Color(0xFF7E8B9B),
+          letterSpacing: 1.2,
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final state = ref.watch(dashboardNotifierProvider);
@@ -84,6 +99,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> with TickerPr
     final profileState = ref.watch(profileNotifierProvider);
     final unreadCount = state.notification.where((n) => n.isRead == false).length;
     return Scaffold(
+      backgroundColor: const Color(0xFFF5F6FC),
       body: SafeArea(
         child: FadeTransition(
           opacity: _fadeAnimation,
@@ -212,7 +228,63 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> with TickerPr
 
               const SizedBox(height: 20),
 
-              // Grid Menu
+              _buildSectionHeader("TODAY'S HIGHLIGHTS"),
+              GridView.count(
+                shrinkWrap: true,
+                physics: const NeverScrollableScrollPhysics(),
+                crossAxisCount: 2,
+                crossAxisSpacing: 16,
+                mainAxisSpacing: 16,
+                childAspectRatio: 1.1,
+                children: [
+                  MenuButton(
+                    index: 4,
+                    icon: Icons.cake_rounded,
+                    label: 'Today\'s\nBirthdays',
+                    badgeCount: 0,
+                    isHighlight: true,
+                    subtitle: '${state.todayBirthdayCount} celebrating today',
+                    textColor: const Color(0xFF2C3E50),
+                    iconColor: const Color(0xFFFF6B81),
+                    gradientColors: const [
+                      Color(0xFFFFE5E9),
+                      Color(0xFFFFC0CB),
+                    ],
+                    onTap: () {
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (context) => const BirthdayScreen(),
+                        ),
+                      );
+                    },
+                  ),
+                  MenuButton(
+                    index: 5,
+                    icon: Icons.favorite_rounded,
+                    label: 'Today\'s\nAnniversaries',
+                    badgeCount: 0,
+                    isHighlight: true,
+                    subtitle: '${state.todayAnniversaryCount} celebrating today',
+                    textColor: const Color(0xFF2C3E50),
+                    iconColor: const Color(0xFF3498DB),
+                    gradientColors: const [
+                      Color(0xFFE3F2FD),
+                      Color(0xFFBBDEFB),
+                    ],
+                    onTap: () {
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (context) => const AnniversaryScreen(),
+                        ),
+                      );
+                    },
+                  ),
+                ],
+              ),
+              
+              _buildSectionHeader("COMMUNITY HUB"),
               GridView.count(
                 shrinkWrap: true,
                 physics: const NeverScrollableScrollPhysics(),
@@ -224,8 +296,12 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> with TickerPr
                   MenuButton(
                     index: 0,
                     icon: Icons.groups_rounded,
-                    label: 'Find A Member',
+                    label: 'Find a Member',
                     badgeCount: state.dashboardCounters?.newCustomerCount ?? 0,
+                    gradientColors: const [
+                      Color(0xFF1E88E5),
+                      Color(0xFF4FC3F7),
+                    ],
                     onTap: () {
                       Navigator.push(
                         context,
@@ -237,37 +313,13 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> with TickerPr
                   ),
                   MenuButton(
                     index: 1,
-                    icon: Icons.receipt_long_rounded,
-                    label: 'Events',
-                    badgeCount: state.dashboardCounters?.newEventCount ?? 0,
-                    onTap: () {
-                      Navigator.push(
-                        context,
-                        MaterialPageRoute(
-                          builder: (context) => const EventsScreen(),
-                        ),
-                      );
-                    },
-                  ),
-                  MenuButton(
-                    index: 2,
-                    icon: Icons.people_alt_rounded,
-                    label: 'Committee\nMembers',
-                    badgeCount: state.dashboardCounters?.newCommitteeCount ?? 0,
-                    onTap: () {
-                      Navigator.push(
-                        context,
-                        MaterialPageRoute(
-                          builder: (context) => const CommitteeScreen(),
-                        ),
-                      );
-                    },
-                  ),
-                  MenuButton(
-                    index: 3,
                     icon: Icons.photo_library_rounded,
                     label: 'Gallery',
                     badgeCount: state.dashboardCounters?.newGalleryCount ?? 0,
+                    gradientColors: const [
+                      Color(0xFFF9601E),
+                      Color(0xFFFF9E2F),
+                    ],
                     onTap: () {
                       Navigator.push(
                         context,
@@ -278,39 +330,13 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> with TickerPr
                     },
                   ),
                   MenuButton(
-                    index: 4,
-                    icon: Icons.cake_rounded,
-                    label: 'Today\'s\nBirthday',
-                    badgeCount: state.todayBirthdayCount,
-                    onTap: () {
-                      Navigator.push(
-                        context,
-                        MaterialPageRoute(
-                          builder: (context) => const BirthdayScreen(),
-                        ),
-                      );
-                      // _showTodayBirthdays(context, ref);
-                    },
-                  ),
-                  MenuButton(
-                    index: 5,
-                    icon: Icons.favorite_rounded,
-                    label: 'Today\'s\nAnniversary',
-                    badgeCount: state.todayAnniversaryCount,
-                    onTap: () {
-                      Navigator.push(
-                        context,
-                        MaterialPageRoute(
-                          builder: (context) => const AnniversaryScreen(),
-                        ),
-                      );
-                      // _showTodayAnniversaries(context, ref);
-                    },
-                  ),
-                  MenuButton(
                     index: 6,
                     icon: Icons.person,
                     label: 'Matrimoney',
+                    gradientColors: const [
+                      Color(0xFF0D9B7F),
+                      Color(0xFF44C3A5),
+                    ],
                     onTap: () {
                       Navigator.push(
                         context,
@@ -321,9 +347,61 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> with TickerPr
                     },
                   ),
                   MenuButton(
+                    index: 3,
+                    icon: Icons.calendar_month_rounded,
+                    label: 'Events',
+                    badgeCount: state.dashboardCounters?.newEventCount ?? 0,
+                    gradientColors: const [
+                      Color(0xFF4CAF50),
+                      Color(0xFF81C784),
+                    ],
+                    onTap: () {
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (context) => const EventsScreen(),
+                        ),
+                      );
+                    },
+                  ),
+                ],
+              ),
+
+              _buildSectionHeader("ASSOCIATION SUPPORT"),
+              GridView.count(
+                shrinkWrap: true,
+                physics: const NeverScrollableScrollPhysics(),
+                crossAxisCount: 2,
+                crossAxisSpacing: 16,
+                mainAxisSpacing: 16,
+                childAspectRatio: 1.1,
+                children: [
+                  MenuButton(
+                    index: 2,
+                    icon: Icons.people_alt_rounded,
+                    label: 'Committee\nMembers',
+                    badgeCount: state.dashboardCounters?.newCommitteeCount ?? 0,
+                    gradientColors: const [
+                      Color(0xFFD81B60),
+                      Color(0xFFFF5B94),
+                    ],
+                    onTap: () {
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (context) => const CommitteeScreen(),
+                        ),
+                      );
+                    },
+                  ),
+                  MenuButton(
                     index: 7,
                     icon: Icons.business_rounded,
                     label: 'Business\nDirectory',
+                    gradientColors: const [
+                      Color(0xFF7F00FF),
+                      Color(0xFFE100FF),
+                    ],
                     onTap: () {
                       Navigator.push(
                         context,
@@ -337,6 +415,10 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> with TickerPr
                     index: 8,
                     icon: Icons.support_agent_rounded,
                     label: 'HelpLine',
+                    gradientColors: const [
+                      Color(0xFF00ACC1),
+                      Color(0xFF4DD0E1),
+                    ],
                     onTap: () {
                       Navigator.push(
                         context,
@@ -856,6 +938,11 @@ class MenuButton extends StatefulWidget {
   final VoidCallback onTap;
   final int index;
   final int badgeCount;
+  final List<Color>? gradientColors;
+  final Color textColor;
+  final Color iconColor;
+  final String? subtitle;
+  final bool isHighlight;
 
   const MenuButton({
     super.key,
@@ -864,6 +951,11 @@ class MenuButton extends StatefulWidget {
     required this.onTap,
     required this.index,
     this.badgeCount = 0,
+    this.gradientColors,
+    this.textColor = Colors.white,
+    this.iconColor = Colors.white,
+    this.subtitle,
+    this.isHighlight = false,
   });
 
   @override
@@ -926,7 +1018,7 @@ class _MenuButtonState extends State<MenuButton> with TickerProviderStateMixin {
     super.dispose();
   }
 
-  Widget _buildAnimatedIcon() {
+  Widget _buildAnimatedIconForColor(Color color) {
     int type = widget.index % 4;
     return AnimatedBuilder(
       animation: _animation,
@@ -941,12 +1033,25 @@ class _MenuButtonState extends State<MenuButton> with TickerProviderStateMixin {
           return Transform.translate(offset: Offset(_animation.value, 0), child: child);
         }
       },
-      child: Icon(widget.icon, size: 48, color: Colors.white),
+      child: Icon(widget.icon, size: 44, color: color),
     );
   }
 
   @override
   Widget build(BuildContext context) {
+    final isHighlight = widget.isHighlight;
+    final gradient = widget.gradientColors != null
+        ? LinearGradient(
+            colors: widget.gradientColors!,
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+          )
+        : null;
+
+    final shadowColor = widget.gradientColors != null && widget.gradientColors!.isNotEmpty
+        ? widget.gradientColors!.first.withValues(alpha: 0.2)
+        : Colors.blue.withValues(alpha: 0.2);
+
     return GestureDetector(
       onTapDown: (_) => _tapController.forward(),
       onTapUp: (_) {
@@ -965,32 +1070,72 @@ class _MenuButtonState extends State<MenuButton> with TickerProviderStateMixin {
             Container(
               constraints: const BoxConstraints.expand(),
               decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(20),
-                color: AppTheme.ssjsSecondaryBlue,
+                borderRadius: BorderRadius.circular(24),
+                gradient: gradient,
+                color: gradient == null ? AppTheme.ssjsSecondaryBlue : null,
                 boxShadow: [
                   BoxShadow(
-                    color: Colors.blue.withValues(alpha: 0.3),
-                    blurRadius: 8,
-                    offset: const Offset(0, 4),
+                    color: shadowColor,
+                    blurRadius: 10,
+                    offset: const Offset(0, 6),
                   ),
                 ],
               ),
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  _buildAnimatedIcon(),
-                  const SizedBox(height: 8),
-                  Text(
-                    widget.label,
-                    textAlign: TextAlign.center,
-                    style: const TextStyle(
-                      color: Colors.white,
-                      fontSize: 16,
-                      fontWeight: FontWeight.bold,
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 16),
+              child: isHighlight
+                  ? Column(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      crossAxisAlignment: CrossAxisAlignment.center,
+                      children: [
+                        Text(
+                          widget.label,
+                          textAlign: TextAlign.center,
+                          style: TextStyle(
+                            color: widget.textColor,
+                            fontSize: 15,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                        _buildAnimatedIconForColor(widget.iconColor),
+                        if (widget.subtitle != null)
+                          Text(
+                            widget.subtitle!,
+                            textAlign: TextAlign.center,
+                            style: TextStyle(
+                              color: widget.textColor.withValues(alpha: 0.8),
+                              fontSize: 12,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                      ],
+                    )
+                  : Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        _buildAnimatedIconForColor(widget.iconColor),
+                        const SizedBox(height: 12),
+                        Text(
+                          widget.label,
+                          textAlign: TextAlign.center,
+                          style: TextStyle(
+                            color: widget.textColor,
+                            fontSize: 15,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                        if (widget.subtitle != null) ...[
+                          const SizedBox(height: 4),
+                          Text(
+                            widget.subtitle!,
+                            textAlign: TextAlign.center,
+                            style: TextStyle(
+                              color: widget.textColor.withValues(alpha: 0.8),
+                              fontSize: 11,
+                            ),
+                          ),
+                        ],
+                      ],
                     ),
-                  ),
-                ],
-              ),
             ),
             if (widget.badgeCount > 0)
               Positioned(

@@ -24,7 +24,6 @@ class _ImagesScreenViewState extends ConsumerState<ImagesScreenView> {
 
     return Scaffold(
       appBar: AppBar(
-        backgroundColor: AppTheme.ssjsSecondaryBlue,
         title:  Text(widget.title ?? ''),
       ),
       body: SafeArea(

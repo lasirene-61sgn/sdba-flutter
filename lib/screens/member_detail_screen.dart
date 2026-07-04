@@ -1,4 +1,6 @@
+import 'dart:io' show Platform;
 import 'package:flutter/material.dart';
+import 'package:flutter_app/screens/widgets/safety_helper.dart';
 import 'package:intl/intl.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../config/theme.dart';
@@ -18,19 +20,24 @@ class MemberDetailScreen extends StatelessWidget {
       appBar: AppBar(
         title: Text(member.name),
         backgroundColor: AppTheme.ssjsSecondaryBlue,
-        // actions: [
-        //   IconButton(
-        //     icon: const Icon(Icons.edit),
-        //     onPressed: () {
-        //       // Navigator.push(
-        //       //   context,
-        //       //   MaterialPageRoute(
-        //       //     builder: (context) => ProfileEditScreen(member: member),
-        //       //   ),
-        //       // );
-        //     },
-        //   ),
-        // ],
+        actions: [
+          if (Platform.isIOS)
+            PopupMenuButton<String>(
+              onSelected: (value) {
+                if (value == 'block') {
+                  SafetyHelper.showBlockDialog(context, member.id.toString());
+                }
+              },
+              itemBuilder: (BuildContext context) {
+                return [
+                  const PopupMenuItem(
+                    value: 'block',
+                    child: Text('Block User', style: TextStyle(color: Colors.red)),
+                  ),
+                ];
+              },
+            ),
+        ],
       ),
       body: SafeArea(
         child: SingleChildScrollView(

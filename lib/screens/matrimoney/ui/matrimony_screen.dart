@@ -209,9 +209,7 @@ bool searchShow = false;
     }
     return Scaffold(
       appBar: AppBar(
-        backgroundColor: AppTheme.ssjsSecondaryBlue,
         title: const Text('Matrimony'),
-        elevation: 0,
         actions: [
           // Inside AppBar actions
           IconButton(

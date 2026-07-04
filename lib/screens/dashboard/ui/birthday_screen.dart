@@ -56,12 +56,8 @@ class _BirthdayScreenState extends ConsumerState<BirthdayScreen> {
     final monthData = state.birthdayData[_selectedMonth] ?? {};
 
     return Scaffold(
-      backgroundColor: Colors.grey.shade100,
       appBar: AppBar(
-        backgroundColor: AppTheme.ssjsSecondaryBlue,
-        title: const Text('Birthdays', style: TextStyle(color: Colors.white)),
-        elevation: 0,
-        iconTheme: const IconThemeData(color: Colors.white),
+        title: const Text('Birthdays'),
         actions: [
           IconButton(
             icon: const Icon(Icons.refresh),

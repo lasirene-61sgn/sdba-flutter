@@ -42,9 +42,7 @@ class _MembersScreenState extends ConsumerState<MembersScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        backgroundColor: AppTheme.ssjsSecondaryBlue,
         title: const Text('Member States'),
-        elevation: 0,
         actions: [
           TextButton(
             onPressed: () {

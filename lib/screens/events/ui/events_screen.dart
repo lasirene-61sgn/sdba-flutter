@@ -1,9 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_app/screens/events/notifier/event_notifier.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'dart:io' show Platform;
 import 'package:intl/intl.dart';
 import '../../../config/theme.dart';
 import 'package:flutter_app/screens/events/model/event_model.dart';
+import 'package:flutter_app/screens/widgets/safety_helper.dart';
+import 'package:flutter_app/services/safety_service.dart';
 
 class EventsScreen extends ConsumerStatefulWidget {
   const EventsScreen({super.key});
@@ -26,17 +29,29 @@ class _EventsScreenState extends ConsumerState<EventsScreen> {
     final eventsState = ref.watch(eventsNotifierProvider);
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Events'),backgroundColor: AppTheme.ssjsSecondaryBlue,),
+      appBar: AppBar(title: const Text('Events')),
       body: SafeArea(
-        child: eventsState.isLoading  && eventsState.eventsList.isEmpty
-            ? const Center(child: CircularProgressIndicator())
-            : eventsState.eventsList.isEmpty
-            ? const Center(child: Text('No events available'))
-            : ListView.builder(
-          padding: const EdgeInsets.all(16),
-          itemCount: eventsState.eventsList.length,
-          itemBuilder: (context, index) {
-            return _buildEventCard(eventsState.eventsList[index]);
+        child: Builder(
+          builder: (_) {
+            if (eventsState.isLoading && eventsState.eventsList.isEmpty) {
+              return const Center(child: CircularProgressIndicator());
+            }
+
+            final filteredEvents = eventsState.eventsList.where((event) {
+              return !SafetyService().isContentReported('event_${event.id}');
+            }).toList();
+
+            if (filteredEvents.isEmpty) {
+              return const Center(child: Text('No events available'));
+            }
+
+            return ListView.builder(
+              padding: const EdgeInsets.all(16),
+              itemCount: filteredEvents.length,
+              itemBuilder: (context, index) {
+                return _buildEventCard(filteredEvents[index]);
+              },
+            );
           },
         ),
       ),
@@ -93,12 +108,34 @@ class _EventsScreenState extends ConsumerState<EventsScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
-                  event.name,
-                  style: Theme.of(context)
-                      .textTheme
-                      .titleLarge
-                      ?.copyWith(fontWeight: FontWeight.bold),
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Expanded(
+                      child: Text(
+                        event.name,
+                        style: Theme.of(context)
+                            .textTheme
+                            .titleLarge
+                            ?.copyWith(fontWeight: FontWeight.bold),
+                      ),
+                    ),
+                    if (Platform.isIOS)
+                      PopupMenuButton<String>(
+                        icon: const Icon(Icons.more_vert, color: AppTheme.textGrey),
+                        onSelected: (value) {
+                          if (value == 'report') {
+                            SafetyHelper.showReportDialog(context, 'event_${event.id}', 'event');
+                          }
+                        },
+                        itemBuilder: (context) => [
+                          const PopupMenuItem(
+                            value: 'report',
+                            child: Text('Report Content', style: TextStyle(color: Colors.red)),
+                          ),
+                        ],
+                      ),
+                  ],
                 ),
                 const SizedBox(height: 8),
 

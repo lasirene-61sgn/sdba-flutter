@@ -52,87 +52,74 @@ class _SplashScreenState extends State<SplashScreen> with SingleTickerProviderSt
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      body: Container(
-        decoration: const BoxDecoration(
-          color:AppTheme.ssjsSecondaryBlue,
-          // gradient: LinearGradient(
-          //   begin: Alignment.topLeft,
-          //   end: Alignment.bottomRight,
-          //   colors: [
-          //     Color(0xFF4DA6FF), // Light DodgerBlue
-          //     Color(0xFF1E90FF), // DodgerBlue (from logo)
-          //     Color(0xFF1873CC), // Dark DodgerBlue
-          //   ],
-          // ),
-        ),
-        child: Center(
-          child: FadeTransition(
-            opacity: _fadeAnimation,
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                // Logo
-                Container(
-                  height: 180,
-                  width: 180,
-                  decoration: BoxDecoration(
-                    color: Colors.white,
-                    shape: BoxShape.circle,
-                    border: Border.all(
-                      color: const Color(0xFFFF8C00), // DarkOrange from logo
-                      width: 3,
+      backgroundColor: AppTheme.backgroundWhite,
+      body: Center(
+        child: FadeTransition(
+          opacity: _fadeAnimation,
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              // Logo
+              Container(
+                height: 180,
+                width: 180,
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  shape: BoxShape.circle,
+                  border: Border.all(
+                    color: const Color(0xFFFF8C00), // DarkOrange from logo
+                    width: 3,
+                  ),
+                  boxShadow: [
+                    BoxShadow(
+                      color: Colors.black.withValues(alpha: 0.1),
+                      blurRadius: 30,
+                      offset: const Offset(0, 15),
                     ),
-                    boxShadow: [
-                      BoxShadow(
-                        color: Colors.black.withValues(alpha: 0.2),
-                        blurRadius: 30,
-                        offset: const Offset(0, 15),
-                      ),
-                    ],
-                  ),
-                  padding: const EdgeInsets.all(20),
-                  child: ClipOval(
-                    child: Image.asset(
-                      'assets/icon/app_icon.jpeg',
-                      fit: BoxFit.cover,
-                    ),
+                  ],
+                ),
+                padding: const EdgeInsets.all(20),
+                child: ClipOval(
+                  child: Image.asset(
+                    'assets/icon/app_icon.jpeg',
+                    fit: BoxFit.cover,
                   ),
                 ),
-                
-                const SizedBox(height: 40),
-                
-                // App Name
-                const Text(
-                  'SDBAPPJS',
-                  style: TextStyle(
-                    fontSize: 36,
-                    fontWeight: FontWeight.bold,
-                    color: Colors.white,
-                    letterSpacing: 3,
-                  ),
+              ),
+              
+              const SizedBox(height: 40),
+              
+              // App Name
+              const Text(
+                'SDBAPPJS',
+                style: TextStyle(
+                  fontSize: 36,
+                  fontWeight: FontWeight.bold,
+                  color: AppTheme.ssjsSecondaryBlue,
+                  letterSpacing: 3,
                 ),
-                
-                const SizedBox(height: 12),
-                
-                const Text(
-                  'Shree Dakshin Bharat Adtalisi Patti Porwal Jain Sangh\nश्री दक्षिण भारत अडतलिसी पट्टी पोरवाल जैन संघ',
-                  textAlign: TextAlign.center,
-                  style: TextStyle(
-                    fontSize: 16,
-                    fontWeight: FontWeight.w300,
-                    color: Colors.white,
-                    letterSpacing: 1,
-                  ),
+              ),
+              
+              const SizedBox(height: 12),
+              
+              const Text(
+                'Shree Dakshin Bharat Adtalisi Patti Porwal Jain Sangh\nश्री दक्षिण भारत अडतलिसी पट्टी पोरवाल जैन संघ',
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  fontSize: 16,
+                  fontWeight: FontWeight.w300,
+                  color: Colors.black87,
+                  letterSpacing: 1,
                 ),
-                
-                const SizedBox(height: 60),
-                
-                // Loading Indicator
-                const CircularProgressIndicator(
-                  valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
-                ),
-              ],
-            ),
+              ),
+              
+              const SizedBox(height: 60),
+              
+              // Loading Indicator
+              const CircularProgressIndicator(
+                valueColor: AlwaysStoppedAnimation<Color>(AppTheme.ssjsSecondaryBlue),
+              ),
+            ],
           ),
         ),
       ),

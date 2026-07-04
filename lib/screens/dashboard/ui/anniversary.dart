@@ -56,12 +56,8 @@ class _AnniversaryScreenState extends ConsumerState<AnniversaryScreen> {
     final monthData = state.anniversaryData[_selectedMonth] ?? {};
 
     return Scaffold(
-      backgroundColor: Colors.grey.shade100,
       appBar: AppBar(
-        backgroundColor: AppTheme.ssjsSecondaryBlue,
-        title: const Text('Anniversaries', style: TextStyle(color: Colors.white)),
-        elevation: 0,
-        iconTheme: const IconThemeData(color: Colors.white),
+        title: const Text('Anniversaries'),
         actions: [
           IconButton(
             icon: const Icon(Icons.refresh),

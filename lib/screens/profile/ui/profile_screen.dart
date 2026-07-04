@@ -38,7 +38,6 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
     final profile = profileState.profile;
     return Scaffold(
       appBar: AppBar(
-        backgroundColor: AppTheme.ssjsSecondaryBlue,
         title: const Text('Profile'),
         actions: [
           if (profile != null)

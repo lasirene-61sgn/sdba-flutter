@@ -27,17 +27,7 @@ class _HelplineScreenState extends ConsumerState<HelplineScreen> {
 
     return Scaffold(
       appBar: AppBar(
-        backgroundColor: AppTheme.ssjsSecondaryBlue,
-        elevation: 0,
-        centerTitle: true,
-        title: const Text(
-          'HelpLine',
-          style: TextStyle(
-            color: Colors.black87,
-            fontWeight: FontWeight.bold,
-            fontSize: 22,
-          ),
-        ),
+        title: const Text('HelpLine'),
       ),
       body: SafeArea(
         child: state.isLoading && state.helplineList.isEmpty

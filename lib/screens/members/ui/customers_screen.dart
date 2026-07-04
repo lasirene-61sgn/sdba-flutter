@@ -5,6 +5,7 @@ import '../../../config/theme.dart';
 import 'package:flutter_app/screens/members/notifier/member_notifier.dart';
 import 'package:flutter_app/screens/members/model/member_model.dart';
 import 'package:flutter_app/screens/member_detail_screen.dart';
+import 'package:flutter_app/services/safety_service.dart';
 
 class CustomersScreen extends ConsumerStatefulWidget {
   final String? cityName;
@@ -45,13 +46,11 @@ class _CustomersScreenState extends ConsumerState<CustomersScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        backgroundColor: AppTheme.ssjsSecondaryBlue,
         title: Text(
           widget.cityName == null
               ? 'All Members'
               : 'Members in ${widget.cityName}',
         ),
-        elevation: 0,
         actions: [
           if (widget.cityName != null)
             TextButton(
@@ -159,13 +158,19 @@ class _CustomersScreenState extends ConsumerState<CustomersScreen> {
     if (state.isLoading)
       return const Center(child: CircularProgressIndicator());
     if (state.error != null) return Center(child: Text(state.error!));
-    if (state.membersList.isEmpty)
+    
+    // Filter out blocked users
+    final filteredMembers = state.membersList.where((member) {
+      return !SafetyService().isUserBlocked(member.id.toString());
+    }).toList();
+
+    if (filteredMembers.isEmpty)
       return const Center(child: Text("No members found."));
 
     return ListView.builder(
-      itemCount: state.membersList.length,
+      itemCount: filteredMembers.length,
       itemBuilder: (context, index) =>
-          _buildMemberTile(state.membersList[index]),
+          _buildMemberTile(filteredMembers[index]),
     );
   }
 

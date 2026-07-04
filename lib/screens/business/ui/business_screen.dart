@@ -2,8 +2,11 @@ import 'package:flutter/material.dart';
 import 'package:flutter_app/config/theme.dart' show AppTheme;
 import 'package:flutter_app/screens/business/model/business_model.dart';
 import 'package:flutter_app/screens/business/notifier/business_notifier.dart';
+import 'dart:io' show Platform;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:url_launcher/url_launcher.dart';
+import 'package:flutter_app/screens/widgets/safety_helper.dart';
+import 'package:flutter_app/services/safety_service.dart';
 
 class BusinessScreen extends ConsumerStatefulWidget {
   const BusinessScreen({super.key});
@@ -31,21 +34,7 @@ class _BusinessScreenState extends ConsumerState<BusinessScreen> {
 
     return Scaffold(
       appBar: AppBar(
-        backgroundColor: AppTheme.ssjsSecondaryBlue,
-        elevation: 0,
-        centerTitle: true,
-        leading: IconButton(
-          icon: const Icon(Icons.arrow_back, color: Colors.white),
-          onPressed: () => Navigator.pop(context),
-        ),
-        title: const Text(
-          'Business Directory',
-          style: TextStyle(
-            color: Colors.white,
-            fontWeight: FontWeight.bold,
-            fontSize: 20,
-          ),
-        ),
+        title: const Text('Business Directory'),
       ),
       body: Column(
         children: [
@@ -213,12 +202,36 @@ class _BusinessScreenState extends ConsumerState<BusinessScreen> {
                       ],
                     ),
                   )
-                : ListView.builder(
-                    padding: const EdgeInsets.all(16),
-                    itemCount: state.businessList.length,
-                    itemBuilder: (context, index) {
-                      final business = state.businessList[index];
-                      return _buildBusinessCard(business);
+                : Builder(
+                    builder: (context) {
+                      final filteredBusinesses = state.businessList.where((b) {
+                        return !SafetyService().isContentReported('business_${b.mobile}');
+                      }).toList();
+
+                      if (filteredBusinesses.isEmpty) {
+                        return Center(
+                          child: Column(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              Icon(Icons.business_outlined, size: 64, color: Colors.grey[400]),
+                              const SizedBox(height: 16),
+                              Text(
+                                'No businesses found',
+                                style: TextStyle(fontSize: 16, color: Colors.grey[600]),
+                              ),
+                            ],
+                          ),
+                        );
+                      }
+
+                      return ListView.builder(
+                        padding: const EdgeInsets.all(16),
+                        itemCount: filteredBusinesses.length,
+                        itemBuilder: (context, index) {
+                          final business = filteredBusinesses[index];
+                          return _buildBusinessCard(business);
+                        },
+                      );
                     },
                   ),
           ),
@@ -306,12 +319,32 @@ class _BusinessScreenState extends ConsumerState<BusinessScreen> {
                   ],
                 ),
               ),
-              // Call Button
-              IconButton(
-                icon: const Icon(Icons.phone, color: Color(0xFF1E90FF)),
-                onPressed: () {
-                 _makePhoneCall(business.mobile);
-                },
+              // Call Button & Report
+              Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  IconButton(
+                    icon: const Icon(Icons.phone, color: Color(0xFF1E90FF)),
+                    onPressed: () {
+                     _makePhoneCall(business.mobile);
+                    },
+                  ),
+                  if (Platform.isIOS)
+                    PopupMenuButton<String>(
+                      icon: const Icon(Icons.more_vert, color: Colors.grey),
+                      onSelected: (value) {
+                        if (value == 'report') {
+                          SafetyHelper.showReportDialog(context, 'business_${business.mobile}', 'business');
+                        }
+                      },
+                      itemBuilder: (context) => [
+                        const PopupMenuItem(
+                          value: 'report',
+                          child: Text('Report Content', style: TextStyle(color: Colors.red)),
+                        ),
+                      ],
+                    ),
+                ],
               ),
             ],
           ),

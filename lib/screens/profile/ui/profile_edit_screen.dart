@@ -254,7 +254,7 @@ class _ProfileEditScreenState extends ConsumerState<ProfileEditScreen> {
   Widget build(BuildContext context) {
     final state = ref.watch(profileNotifierProvider);
     return Scaffold(
-      appBar: AppBar(title: const Text('Edit Profile'),backgroundColor:AppTheme.ssjsSecondaryBlue ,),
+      appBar: AppBar(title: const Text('Edit Profile')),
       body: SafeArea(
         child: Form(
           key: _formKey,

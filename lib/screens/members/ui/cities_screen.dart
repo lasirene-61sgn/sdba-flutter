@@ -37,9 +37,7 @@ class _CitiesScreenState extends ConsumerState<CitiesScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        backgroundColor: AppTheme.ssjsSecondaryBlue,
         title: Text('Cities in ${widget.stateName}'),
-        elevation: 0,
         actions: [
           TextButton(
             onPressed: () {

@@ -4,6 +4,7 @@ import 'package:flutter_app/services/api/notification_service/notifiction_servic
 import 'package:flutter_app/services/local_storage/shared_preference.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:get/get.dart';
+import 'dart:io' show Platform;
 import '../../../../config/theme.dart';
 import '../../otp_verification_screen.dart';
 
@@ -22,6 +23,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
   String? dToken;
   bool _obscurePassword = true;
   bool _validateFields = false;
+  bool _agreedToEula = false;
 
   // Scenario tracker: 'continue', 'otp', or 'none'
   String _activeScenario = 'none';
@@ -42,6 +44,12 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     });
 
     if (!_formKey.currentState!.validate()) return;
+    if (Platform.isIOS && !_agreedToEula) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('You must agree to the Terms of Service and EULA to continue.')),
+      );
+      return;
+    }
 
     await ref.read(loginProvider.notifier).login({
       "mobile": _mobileController.text.trim(),
@@ -58,6 +66,12 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     });
 
     if (!_formKey.currentState!.validate()) return;
+    if (Platform.isIOS && !_agreedToEula) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('You must agree to the Terms of Service and EULA to register.')),
+      );
+      return;
+    }
 
     final mobile = _mobileController.text.trim();
     await ref.read(loginProvider.notifier).registerOtpRequest("api/customer/send-otp", {"mobile": mobile},mobile: mobile,isFirstTime: true);
@@ -87,7 +101,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     final loginState = ref.watch(loginProvider);
 
     return Scaffold(
-      backgroundColor: Colors.white,
+      backgroundColor: AppTheme.backgroundWhite,
       body: SafeArea(
         child: SingleChildScrollView(
           padding: const EdgeInsets.all(24.0),
@@ -114,7 +128,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                         ),
                         boxShadow: [
                           BoxShadow(
-                            color: Colors.black.withValues(alpha: 0.2),
+                            color: Colors.black.withValues(alpha: 0.1),
                             blurRadius: 30,
                             offset: const Offset(0, 15),
                           ),
@@ -192,6 +206,31 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                     ),
                   ),
               
+                  if (Platform.isIOS) ...[
+                    const SizedBox(height: 8),
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Checkbox(
+                          value: _agreedToEula,
+                          onChanged: (value) {
+                            setState(() {
+                              _agreedToEula = value ?? false;
+                            });
+                          },
+                        ),
+                        Expanded(
+                          child: Padding(
+                            padding: const EdgeInsets.only(top: 10),
+                            child: Text(
+                              'I agree to the Terms of Service and EULA. I understand there is no tolerance for objectionable content or abusive users.',
+                              style: TextStyle(fontSize: 12, color: AppTheme.textDark),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
                   const SizedBox(height: 15),
               
                   // Continue Button
@@ -235,7 +274,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
       prefixIcon: Icon(icon, color: AppTheme.primaryBlue),
       counterText: '',
       filled: true,
-      fillColor: Colors.grey[100],
+      fillColor: Colors.white,
       border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide.none),
       focusedBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(12),

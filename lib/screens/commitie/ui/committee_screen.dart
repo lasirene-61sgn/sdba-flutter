@@ -27,7 +27,6 @@ class _CommitteeScreenState extends ConsumerState<CommitteeScreen> {
 
     return Scaffold(
       appBar: AppBar(
-        backgroundColor: AppTheme.ssjsSecondaryBlue,
         title: const Text('Committee Members'),
       ),
       body: SafeArea(

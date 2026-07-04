@@ -3,8 +3,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
 import '../../../config/theme.dart';
+import 'dart:io' show Platform;
 import '../notifier/news_notifier.dart';
 import '../model/news_model.dart';
+import '../../widgets/safety_helper.dart';
+import '../../../services/safety_service.dart';
 
 class NewsScreen extends ConsumerStatefulWidget {
   const NewsScreen({super.key});
@@ -28,7 +31,6 @@ class _NewsScreenState extends ConsumerState<NewsScreen> {
 
     return Scaffold(
       appBar: AppBar(
-        backgroundColor: AppTheme.ssjsSecondaryBlue,
         title: const Text('News'),
       ),
       body: SafeArea(
@@ -47,15 +49,20 @@ class _NewsScreenState extends ConsumerState<NewsScreen> {
               );
             }
 
-            if (newsState.newsList.isEmpty) {
+            // Filter out reported news
+            final filteredNews = newsState.newsList.where((news) {
+              return !SafetyService().isContentReported('news_${news.id}');
+            }).toList();
+
+            if (filteredNews.isEmpty) {
               return const Center(child: Text('No news available'));
             }
 
             return ListView.builder(
               padding: const EdgeInsets.all(16),
-              itemCount: newsState.newsList.length,
+              itemCount: filteredNews.length,
               itemBuilder: (context, index) {
-                final news = newsState.newsList[index];
+                final news = filteredNews[index];
                 return _buildNewsCard(context, news);
               },
             );
@@ -157,12 +164,34 @@ class _NewsScreenState extends ConsumerState<NewsScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                /// Title
-                Text(
-                  news.title,
-                  style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                    fontWeight: FontWeight.bold,
-                  ),
+                /// Title and Report Button
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Expanded(
+                      child: Text(
+                        news.title,
+                        style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                    ),
+                    if (Platform.isIOS)
+                      PopupMenuButton<String>(
+                        icon: const Icon(Icons.more_vert, color: AppTheme.textGrey),
+                        onSelected: (value) {
+                          if (value == 'report') {
+                            SafetyHelper.showReportDialog(context, 'news_${news.id}', 'news');
+                          }
+                        },
+                        itemBuilder: (context) => [
+                          const PopupMenuItem(
+                            value: 'report',
+                            child: Text('Report Content', style: TextStyle(color: Colors.red)),
+                          ),
+                        ],
+                      ),
+                  ],
                 ),
                 const SizedBox(height: 8),
 

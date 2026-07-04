@@ -15,7 +15,6 @@ class MatrimoneyDetailScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        backgroundColor: AppTheme.ssjsSecondaryBlue,
         title: Text(matrimoney.familyMemberName),
       ),
       body: SafeArea(

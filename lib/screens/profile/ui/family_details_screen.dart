@@ -69,8 +69,6 @@ class _FamilyDetailsScreenState extends ConsumerState<FamilyDetailsScreen> {
     return Scaffold(
       appBar: AppBar(
         title: const Text('Family Details'),
-        backgroundColor: AppTheme.ssjsSecondaryBlue,
-        foregroundColor: AppTheme.backgroundWhite,
         actions: [
           IconButton(
             icon: const Icon(Icons.add),

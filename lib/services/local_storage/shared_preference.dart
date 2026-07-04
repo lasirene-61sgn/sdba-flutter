@@ -31,6 +31,14 @@ class SharedPreferencesHelper {
     return _prefs?.getString(key);
   }
 
+  Future<void> setStringList(String key, List<String> value) async {
+    await _prefs?.setStringList(key, value);
+  }
+
+  List<String>? getStringList(String key) {
+    return _prefs?.getStringList(key);
+  }
+
   Future<void> setInt(String key, int value) async {
     await _prefs?.setInt(key, value);
   }

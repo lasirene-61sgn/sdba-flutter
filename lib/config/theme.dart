@@ -9,8 +9,8 @@ class AppTheme {
   static const Color lightOrange = Color(0xFFFFA733); // Light Orange Accent
   static const Color gradientStart = Color(0xFF4DA6FF); // Blue Gradient Start
   static const Color gradientEnd = Color(0xFF1E90FF); // Blue Gradient End
-  static const Color backgroundWhite = Color(0xFFFFF9D2); // Yellow Background
-  static const Color backgroundGrey = Color(0xFFFFF9D2); // Yellow Background
+  static const Color backgroundWhite = Color(0xFFF5F6FC); // Light Grey/Blue Background
+  static const Color backgroundGrey = Color(0xFFF5F6FC); // Light Grey/Blue Background
   static const Color textDark = Color(0xFF212121); // Dark Text
   static const Color textGrey = Color(0xFF757575); // Grey Text
   static const Color dividerGrey = Color(0xFFE3E8EF); // Light Blue-Grey Divider
@@ -35,12 +35,14 @@ class AppTheme {
       
       // AppBar Theme
       appBarTheme: const AppBarTheme(
-        backgroundColor: Color(0xFF9E2A17), // Red Appbar
-        foregroundColor: backgroundWhite,
+        backgroundColor: Color(0xFFF5F6FC), // Light Background
+        foregroundColor: Color(0xFF212121), // Dark Text/Icons
         elevation: 0,
         centerTitle: true,
+        iconTheme: IconThemeData(color: Color(0xFF212121)),
+        actionsIconTheme: IconThemeData(color: Color(0xFF212121)),
         titleTextStyle: TextStyle(
-          color: backgroundWhite,
+          color: Color(0xFF212121),
           fontSize: 20,
           fontWeight: FontWeight.w600,
           letterSpacing: 0.5,
@@ -49,8 +51,8 @@ class AppTheme {
 
       // Card Theme
       cardTheme: CardThemeData(
-        color: const Color(0xFF9E2A17), // Red Cards
-        elevation: 4,
+        color: Colors.white, // White Cards
+        elevation: 2,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(16),
         ),
@@ -78,9 +80,9 @@ class AppTheme {
 
       // Bottom Navigation Bar Theme
       bottomNavigationBarTheme: const BottomNavigationBarThemeData(
-        backgroundColor: Color(0xFF9E2A17), // Red Nav
-        selectedItemColor: backgroundWhite,
-        unselectedItemColor: Colors.white60,
+        backgroundColor: Colors.white,
+        selectedItemColor: Color(0xFF1E88E5), // Brand Blue
+        unselectedItemColor: Color(0xFF7E8B9B),
         type: BottomNavigationBarType.fixed,
         elevation: 8,
         selectedLabelStyle: TextStyle(fontSize: 12, fontWeight: FontWeight.w600),

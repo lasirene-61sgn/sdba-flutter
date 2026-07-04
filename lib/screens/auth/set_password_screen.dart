@@ -5,6 +5,8 @@ import 'package:flutter_app/services/api/notification_service/notifiction_servic
 import 'package:flutter_app/services/local_storage/shared_preference.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../config/theme.dart';
+
 class SetPasswordScreen extends ConsumerStatefulWidget {
   final String mobile;
   final bool isPasswordReset;
@@ -74,15 +76,8 @@ class _SetPasswordScreenState extends ConsumerState<SetPasswordScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: Colors.white,
-      appBar: AppBar(
-        backgroundColor: Colors.white,
-        elevation: 0,
-        leading: IconButton(
-          icon: const Icon(Icons.arrow_back, color: Color(0xFF1E90FF)),
-          onPressed: () => Navigator.pop(context),
-        ),
-      ),
+      backgroundColor: AppTheme.backgroundWhite,
+      appBar: AppBar(),
       body: SafeArea(
         child: SingleChildScrollView(
           padding: const EdgeInsets.all(24.0),
