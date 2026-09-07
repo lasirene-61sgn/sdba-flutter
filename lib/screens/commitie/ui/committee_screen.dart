@@ -3,6 +3,7 @@ import 'package:flutter_app/screens/commitie/model/commitie_model.dart';
 import 'package:flutter_app/screens/commitie/notifier/commitie_notifier.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:url_launcher/url_launcher.dart';
+import 'package:flutter_screenutil/flutter_screenutil.dart';
 import '../../../config/theme.dart';
 
 class CommitteeScreen extends ConsumerStatefulWidget {
@@ -35,7 +36,7 @@ class _CommitteeScreenState extends ConsumerState<CommitteeScreen> {
             : committeeState.committeeMap.isEmpty
             ? const Center(child: Text('No committee members found'))
             : ListView.builder(
-                padding: const EdgeInsets.all(16),
+                padding: EdgeInsets.all(16.r),
                 itemCount: committeeState.committeeMap.keys.length,
                 itemBuilder: (context, index) {
                   final groupName = committeeState.committeeMap.keys.elementAt(
@@ -47,11 +48,11 @@ class _CommitteeScreenState extends ConsumerState<CommitteeScreen> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Padding(
-                        padding: const EdgeInsets.only(bottom: 12.0, top: 8.0),
+                        padding: EdgeInsets.only(bottom: 12.h, top: 8.h),
                         child: Text(
                           groupName,
-                          style: const TextStyle(
-                            fontSize: 20,
+                          style: TextStyle(
+                            fontSize: 20.sp,
                             fontWeight: FontWeight.bold,
                             color: AppTheme.primaryBlue,
                           ),
@@ -61,11 +62,11 @@ class _CommitteeScreenState extends ConsumerState<CommitteeScreen> {
                         shrinkWrap: true,
                         physics: const NeverScrollableScrollPhysics(),
                         gridDelegate:
-                            const SliverGridDelegateWithFixedCrossAxisCount(
+                            SliverGridDelegateWithFixedCrossAxisCount(
                               crossAxisCount: 2,
-                              mainAxisSpacing: 14,
-                              crossAxisSpacing: 16,
-                              childAspectRatio: 0.70,
+                              mainAxisSpacing: 14.h,
+                              crossAxisSpacing: 16.w,
+                              mainAxisExtent: 250.h,
                             ),
                         itemCount: members.length,
                         itemBuilder: (context, memberIndex) {
@@ -105,7 +106,7 @@ class _CommitteeScreenState extends ConsumerState<CommitteeScreen> {
                     await launchUrl(callUri);
                   }
                 },
-                icon: const Icon(Icons.call, size: 16),
+                icon: Icon(Icons.call, size: 16.sp),
                 label: const Text('Call Now'),
                 style: ElevatedButton.styleFrom(
                   backgroundColor: Colors.green,
@@ -116,46 +117,46 @@ class _CommitteeScreenState extends ConsumerState<CommitteeScreen> {
           ),
         );
       },
-      borderRadius: BorderRadius.circular(8),
+      borderRadius: BorderRadius.circular(8.r),
       child: Container(
         decoration: BoxDecoration(
           color: AppTheme.backgroundWhite,
-          borderRadius: BorderRadius.circular(8),
-          border: Border.all(color: AppTheme.dividerGrey, width: 1),
+          borderRadius: BorderRadius.circular(8.r),
+          border: Border.all(color: AppTheme.dividerGrey, width: 1.w),
         ),
         child: Column(
           children: [
-            const SizedBox(height: 16),
+            SizedBox(height: 16.h),
 
             // Avatar
             Container(
-              width: 80,
-              height: 80,
+              width: 80.w,
+              height: 80.h,
               decoration: BoxDecoration(
                 color: AppTheme.backgroundGrey,
                 shape: BoxShape.circle,
-                border: Border.all(color: AppTheme.primaryBlue, width: 2),
+                border: Border.all(color: AppTheme.primaryBlue, width: 2.w),
               ),
               child: member.imagePath != null
                   ? ClipOval(
                       child: Image.network(
                         member.imagePath!,
                         fit: BoxFit.cover,
-                        errorBuilder: (_, __, ___) => const Icon(
+                        errorBuilder: (_, __, ___) => Icon(
                           Icons.person,
                           color: AppTheme.primaryBlue,
-                          size: 50,
+                          size: 50.sp,
                         ),
                       ),
                     )
-                  : const Icon(
+                  : Icon(
                       Icons.person,
                       color: AppTheme.primaryBlue,
-                      size: 50,
+                      size: 50.sp,
                     ),
             ),
 
-            const SizedBox(height: 10),
+            SizedBox(height: 10.h),
 
             // FLEXIBLE CONTENT
             Expanded(
@@ -164,7 +165,7 @@ class _CommitteeScreenState extends ConsumerState<CommitteeScreen> {
                 children: [
                   // Name
                   Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 8),
+                    padding: EdgeInsets.symmetric(horizontal: 8.w),
                     child: Text(
                       member.name,
                       maxLines: 2,
@@ -176,20 +177,20 @@ class _CommitteeScreenState extends ConsumerState<CommitteeScreen> {
                     ),
                   ),
 
-                  const SizedBox(height: 6),
+                  SizedBox(height: 6.h),
 
                   // Mobile
                   Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 8),
+                    padding: EdgeInsets.symmetric(horizontal: 8.w),
                     child: Row(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
-                        const Icon(
+                        Icon(
                           Icons.phone,
-                          size: 14,
+                          size: 14.sp,
                           color: AppTheme.textGrey,
                         ),
-                        const SizedBox(width: 4),
+                        SizedBox(width: 4.w),
                         Flexible(
                           child: Text(
                             member.phone,
@@ -207,19 +208,19 @@ class _CommitteeScreenState extends ConsumerState<CommitteeScreen> {
 
             // Divider
             Container(
-              height: 1,
-              margin: const EdgeInsets.symmetric(horizontal: 16),
+              height: 1.h,
+              margin: EdgeInsets.symmetric(horizontal: 16.w),
               color: AppTheme.dividerGrey,
             ),
 
-            const SizedBox(height: 8),
+            SizedBox(height: 8.h),
 
             // Position
             Container(
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+              padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 6.h),
               decoration: BoxDecoration(
                 color: AppTheme.primaryBlue,
-                borderRadius: BorderRadius.circular(4),
+                borderRadius: BorderRadius.circular(4.r),
               ),
               child: Text(
                 member.postName,
@@ -231,7 +232,7 @@ class _CommitteeScreenState extends ConsumerState<CommitteeScreen> {
               ),
             ),
 
-            const SizedBox(height: 12),
+            SizedBox(height: 12.h),
           ],
         ),
       ),

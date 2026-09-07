@@ -352,25 +352,34 @@ class _ProfileEditScreenState extends State<ProfileEditScreen> {
                 ),
                 const SizedBox(height: 16),
 
-                DropdownButtonFormField<String>(
-                  initialValue: _selectedGender,
+                InputDecorator(
                   decoration: const InputDecoration(
                     labelText: 'Gender',
                     prefixIcon: Icon(Icons.wc),
                   ),
-                  items: ['Male', 'Female', 'Other']
-                      .map(
-                        (gender) => DropdownMenuItem(
-                          value: gender,
-                          child: Text(gender),
-                        ),
-                      )
-                      .toList(),
-                  onChanged: (value) {
-                    setState(() {
-                      _selectedGender = value;
-                    });
-                  },
+                  child: Row(
+                    children: [
+                      Checkbox(
+                        value: _selectedGender == 'Male',
+                        onChanged: (value) {
+                          setState(() {
+                            if (value == true) _selectedGender = 'Male';
+                          });
+                        },
+                      ),
+                      const Text('Male'),
+                      const SizedBox(width: 16),
+                      Checkbox(
+                        value: _selectedGender == 'Female',
+                        onChanged: (value) {
+                          setState(() {
+                            if (value == true) _selectedGender = 'Female';
+                          });
+                        },
+                      ),
+                      const Text('Female'),
+                    ],
+                  ),
                 ),
                 const SizedBox(height: 16),
 

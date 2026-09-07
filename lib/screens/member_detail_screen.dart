@@ -388,6 +388,20 @@ class MemberDetailScreen extends StatelessWidget {
                 }
               },
             ),
+          if(member.whatsapp != null && member.whatsapp!.isNotEmpty && label == 'WhatsApp')
+            IconButton(
+              icon: const Icon(Icons.wechat, color: Colors.green),
+              onPressed: () async {
+                final phone = member.whatsapp!;
+                if (phone.isEmpty) return;
+                final Uri whatsappUri = Uri.parse('https://wa.me/$phone');
+                if (await canLaunchUrl(whatsappUri)) {
+                  await launchUrl(whatsappUri, mode: LaunchMode.externalApplication);
+                } else {
+                  debugPrint('Could not launch WhatsApp');
+                }
+              },
+            ),
         ],
       ),
     );

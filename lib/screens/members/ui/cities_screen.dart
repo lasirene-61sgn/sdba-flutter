@@ -51,7 +51,7 @@ class _CitiesScreenState extends ConsumerState<CitiesScreen> {
             child: const Text(
               'All Members',
               style: TextStyle(
-                color: Colors.white,
+                color: Colors.black,
                 fontWeight: FontWeight.bold,
               ),
             ),

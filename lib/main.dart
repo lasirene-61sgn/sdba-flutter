@@ -11,6 +11,7 @@ import 'package:flutter_app/services/routes/route_name/route_name.dart';
 import 'package:flutter_app/services/routes/route_page/route_page.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:get/get.dart';
+import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'services/api/notification_service/notifiction_service.dart';
 
 @pragma('vm:entry-point')
@@ -69,20 +70,27 @@ class MyApp extends ConsumerWidget {
       orElse: () => true,
     );
 
-    return GetMaterialApp(
-      title: 'SSJSC',
-      debugShowCheckedModeBanner: false,
-      theme: AppTheme.lightTheme,
-      initialRoute: AppRoutes.splash,
-      getPages: AppPages.routes,
-      builder: (context, child) {
-        return Material( // Added Material wrapper
-          child: Stack(
-            children: [
-              child!,
-              if (!isConnected) const NetworkOverlay(),
-            ],
-          ),
+    return ScreenUtilInit(
+      designSize: const Size(360, 690),
+      minTextAdapt: true,
+      splitScreenMode: true,
+      builder: (_, child) {
+        return GetMaterialApp(
+          title: 'SSJSC',
+          debugShowCheckedModeBanner: false,
+          theme: AppTheme.lightTheme,
+          initialRoute: AppRoutes.splash,
+          getPages: AppPages.routes,
+          builder: (context, child) {
+            return Material( // Added Material wrapper
+              child: Stack(
+                children: [
+                  child!,
+                  if (!isConnected) const NetworkOverlay(),
+                ],
+              ),
+            );
+          },
         );
       },
     );

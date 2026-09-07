@@ -65,7 +65,7 @@ class _CustomersScreenState extends ConsumerState<CustomersScreen> {
               child: const Text(
                 'All Members',
                 style: TextStyle(
-                  color: Colors.white,
+                  color: Colors.black,
                   fontWeight: FontWeight.bold,
                 ),
               ),
@@ -232,6 +232,20 @@ class _CustomersScreenState extends ConsumerState<CustomersScreen> {
                     await launchUrl(callUri);
                   } else {
                     debugPrint('Could not launch dialer');
+                  }
+                },
+              ),
+            if (member.whatsapp != null && member.whatsapp!.isNotEmpty)
+              IconButton(
+                icon: const Icon(Icons.wechat, color: Colors.green),
+                onPressed: () async {
+                  final phone = member.whatsapp!;
+                  if (phone.isEmpty) return;
+                  final Uri whatsappUri = Uri.parse('https://wa.me/$phone');
+                  if (await canLaunchUrl(whatsappUri)) {
+                    await launchUrl(whatsappUri, mode: LaunchMode.externalApplication);
+                  } else {
+                    debugPrint('Could not launch WhatsApp');
                   }
                 },
               ),

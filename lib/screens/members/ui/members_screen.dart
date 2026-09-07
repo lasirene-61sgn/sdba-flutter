@@ -56,7 +56,7 @@ class _MembersScreenState extends ConsumerState<MembersScreen> {
             child: const Text(
               'All Members',
               style: TextStyle(
-                color: Colors.white,
+                color: Colors.black,
                 fontWeight: FontWeight.bold,
               ),
             ),

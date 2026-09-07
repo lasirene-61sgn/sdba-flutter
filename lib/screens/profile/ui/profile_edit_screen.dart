@@ -30,6 +30,7 @@ class _ProfileEditScreenState extends ConsumerState<ProfileEditScreen> {
   final TextEditingController _genderController = TextEditingController();
   final TextEditingController _ageController = TextEditingController();
   final TextEditingController _gotraController = TextEditingController();
+  final TextEditingController _whatsappController = TextEditingController();
 
   // VILLAGE
   final TextEditingController _villageController = TextEditingController(); // Read-only
@@ -77,6 +78,7 @@ class _ProfileEditScreenState extends ConsumerState<ProfileEditScreen> {
       _genderController.text = profile.gender ?? '';
       _ageController.text = profile.age ?? '';
       _gotraController.text = profile.gotra ?? '';
+      _whatsappController.text = profile.whatsapp ?? '';
 
       _firmNameController.text = profile.msFirmName ?? '';
       _businessTypeController.text = profile.businessType ?? '';
@@ -134,7 +136,7 @@ class _ProfileEditScreenState extends ConsumerState<ProfileEditScreen> {
       "street_road": "",
       "otp_expires_at": null,
       "is_password_set": 1,
-      "whatsapp": "",
+      "whatsapp": _whatsappController.text,
       "blood_group": "",
       "hobbies": "",
       "native_place": "",
@@ -374,6 +376,11 @@ class _ProfileEditScreenState extends ConsumerState<ProfileEditScreen> {
                   keyboardType: TextInputType.phone,
                 ),
                 const SizedBox(height: 16),
+                TextFormField(
+                  controller: _whatsappController,
+                  decoration: const InputDecoration(labelText: 'WhatsApp', prefixIcon: Icon(Icons.chat)),
+                  keyboardType: TextInputType.phone,
+                ),
                 const SizedBox(height: 16),
                 TextFormField(
                   controller: _emailController,
@@ -385,11 +392,33 @@ class _ProfileEditScreenState extends ConsumerState<ProfileEditScreen> {
                 ),
 
                 const SizedBox(height: 16),
-                TextFormField(
-                  controller: _genderController,
+                InputDecorator(
                   decoration: const InputDecoration(
                     labelText: 'Gender',
                     prefixIcon: Icon(Icons.wc),
+                  ),
+                  child: Row(
+                    children: [
+                      Checkbox(
+                        value: _genderController.text == 'male',
+                        onChanged: (value) {
+                          setState(() {
+                            if (value == true) _genderController.text = 'male';
+                          });
+                        },
+                      ),
+                      const Text('male'),
+                      const SizedBox(width: 16),
+                      Checkbox(
+                        value: _genderController.text == 'female',
+                        onChanged: (value) {
+                          setState(() {
+                            if (value == true) _genderController.text = 'female';
+                          });
+                        },
+                      ),
+                      const Text('female'),
+                    ],
                   ),
                 ),
 
@@ -424,7 +453,6 @@ class _ProfileEditScreenState extends ConsumerState<ProfileEditScreen> {
                 // Business Info (Mapped to JSON Keys)
                 TextFormField(
                   controller: _gotraController,
-                  readOnly: true,
                   decoration: const InputDecoration(labelText: 'Gotra ', prefixIcon: Icon(Icons.business)),
                 ),
 
